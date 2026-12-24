@@ -1,0 +1,247 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+@use '../typography' as *;
+
+.header {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 20;
+	overflow: visible;
+	color: $color-white;
+	font-family: $font-family;
+	font-stretch: semi-condensed;
+	font-weight: $font-weight;
+	padding: 0 40px;
+	.top {
+		display: flex;
+		align-items: flex-start;
+		box-sizing: border-box;
+		height: 80px;
+		padding: 16px 0 0;
+	}
+
+	.logo {
+		display: block;
+		flex: none;
+		line-height: 0;
+
+		img {
+			display: block;
+			width: 120px;
+			height: 50px;
+			object-fit: contain;
+		}
+	}
+
+	.search {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		box-sizing: border-box;
+		flex: 1 1 672px;
+		max-width: 672px;
+		min-width: 0;
+		height: 44px;
+		margin-left: 60px;
+		padding: 0 24px 0 21px;
+		border-radius: 60px;
+		background: $color-search;
+
+		img {
+			display: block;
+			flex: none;
+		}
+
+		input {
+			flex: 1;
+			min-width: 0;
+			border: 0;
+			background: transparent;
+			color: $color-search-text;
+			font: inherit;
+			font-size: 14px;
+			font-weight: $font-weight;
+			line-height: 28px;
+			letter-spacing: 0.035px;
+			text-transform: none;
+
+			&::placeholder {
+				color: $color-search-text;
+				opacity: 1;
+			}
+
+			&:focus {
+				outline: none;
+			}
+		}
+
+		&:focus-within {
+			outline: 2px solid $color-teal;
+			outline-offset: 2px;
+		}
+	}
+
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: 28px;
+		height: 44px;
+		margin-left: auto;
+		padding-left: 28px;
+	}
+
+	.phone {
+		@include text-ui;
+		letter-spacing: 0.25px;
+		text-decoration: none;
+		white-space: nowrap;
+		@include focus-ring;
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		box-sizing: border-box;
+		width: 160px;
+		height: 44px;
+		border-radius: 100px;
+		background: $color-teal;
+		color: $color-dark;
+		font-size: 12px;
+		font-weight: $font-weight;
+		line-height: 1;
+		letter-spacing: 0;
+		text-transform: uppercase;
+		text-decoration: none;
+		backdrop-filter: blur(15px);
+		@include focus-ring($color-white, 3px);
+	}
+
+	.lang {
+		@include text-ui;
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-family: inherit;
+		cursor: pointer;
+		@include focus-ring;
+
+		img {
+			display: block;
+			flex: none;
+		}
+	}
+
+	.rule {
+		height: 1px;
+		background: $color-rule;
+		opacity: 0.5;
+	}
+
+	.nav {
+		ul {
+			display: flex;
+			align-items: center;
+			gap: 23px;
+			margin: 0;
+			padding: 15px 0 18px;
+			list-style: none;
+		}
+
+		a,
+		button {
+			@include text-ui;
+			display: inline-flex;
+			align-items: center;
+			gap: 9px;
+			text-decoration: none;
+			white-space: nowrap;
+			@include focus-ring;
+		}
+
+		img {
+			display: block;
+			flex: none;
+		}
+
+		.menu {
+			position: relative;
+
+			button {
+				padding: 0;
+				border: 0;
+				background: none;
+				font-family: inherit;
+				cursor: pointer;
+			}
+
+			.chevron {
+				transform: rotate(0deg);
+				transition: transform 0.22s ease;
+			}
+
+			&::after {
+				content: '';
+				position: absolute;
+				top: 100%;
+				left: 0;
+				width: 100%;
+				height: 18px;
+			}
+
+			.panel {
+				position: absolute;
+				top: calc(100% + 18px);
+				left: 0;
+				z-index: 30;
+				display: flex;
+				flex-direction: column;
+				gap: 22px;
+				min-width: 168px;
+				padding: 28px 32px;
+				background: $color-white;
+				opacity: 0;
+				visibility: hidden;
+				transform: translateY(-8px);
+				pointer-events: none;
+				transition:
+					opacity 0.22s ease,
+					transform 0.22s ease,
+					visibility 0.22s ease;
+			}
+
+			&:hover .panel,
+			&:focus-within .panel,
+			&.is-open .panel {
+				opacity: 1;
+				visibility: visible;
+				transform: translateY(0);
+				pointer-events: auto;
+			}
+
+			&:hover .chevron,
+			&.is-open .chevron {
+				transform: rotate(180deg);
+			}
+
+			.panel a {
+				color: $color-dark;
+				font-size: 14px;
+				font-weight: $font-weight;
+				line-height: 23px;
+				text-transform: uppercase;
+			}
+		}
+	}
+
+	.sr-only {
+		@include sr-only;
+	}
+}

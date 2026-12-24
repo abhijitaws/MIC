@@ -1,0 +1,24 @@
+---
+import { sanityClient } from 'sanity:client';
+
+const documentCount = await sanityClient.fetch(
+  'count(*)'
+);
+---
+
+<html lang="en">
+  <head>
+    <title>Sanity Connection Test</title>
+  </head>
+
+  <body>
+    <h1>Astro + Sanity Connection</h1>
+
+    <p>
+      Total Sanity documents:
+      <strong>{documentCount}</strong>
+    </p>
+
+    <p>Connection successful!</p>
+  </body>
+</html>

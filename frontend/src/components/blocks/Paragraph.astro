@@ -1,0 +1,16 @@
+---
+import {styleAttribute, visibilityClass, type ParagraphBlock} from '../../utils/content';
+
+interface Props {
+	block: ParagraphBlock;
+}
+
+const {block} = Astro.props;
+---
+
+<p
+	class:list={['content-block', 'block-paragraph', visibilityClass(block.style)]}
+	style={styleAttribute(block.style)}
+>
+	{block.text}
+</p>

@@ -1,0 +1,203 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.block-button-row {
+	margin-bottom: var(--mb, 16px);
+
+	&.is-embedded {
+		width: auto;
+		margin: 0;
+	}
+}
+
+.block-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	justify-content: var(--btn-justify, flex-start);
+	margin-top: var(--mt, 0);
+	margin-bottom: var(--mb, 16px);
+
+	@media (max-width: 1024px) {
+		justify-content: var(--btn-justify-t, var(--btn-justify, flex-start));
+		margin-top: var(--mt-t, var(--mt, 0));
+		margin-bottom: var(--mb-t, var(--mb, 16px));
+	}
+
+	@media (max-width: 767px) {
+		justify-content: var(--btn-justify-m, var(--btn-justify-t, var(--btn-justify, flex-start)));
+		margin-top: var(--mt-m, var(--mt-t, var(--mt, 0)));
+		margin-bottom: var(--mb-m, var(--mb-t, var(--mb, 16px)));
+	}
+
+	&.is-stack {
+		flex-direction: column;
+		align-items: var(--btn-align, flex-start);
+		justify-content: flex-start;
+
+		@media (max-width: 1024px) {
+			align-items: var(--btn-align-t, var(--btn-align, flex-start));
+		}
+
+		@media (max-width: 767px) {
+			align-items: var(--btn-align-m, var(--btn-align-t, var(--btn-align, flex-start)));
+		}
+	}
+}
+
+.block-button {
+	--btn-text: #{$color-dark};
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: var(--btn-min, 160px);
+	height: 44px;
+	padding: 0 22px;
+	border: 0;
+	border-radius: 100vw;
+	background: $color-teal;
+	color: var(--btn-text);
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: $font-weight;
+	font-stretch: semi-condensed;
+	line-height: 1;
+	letter-spacing: 0;
+	text-align: center;
+	text-decoration: none;
+	text-transform: uppercase;
+	overflow: hidden;
+	transition: all 0.4s ease-in-out 0s;
+	@include focus-ring($color-white, 3px);
+
+	&__label {
+		@include sr-only;
+	}
+
+	&__text {
+		--optical-nudge: 0px;
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		overflow: hidden;
+		padding-block: 0.22em;
+		color: transparent;
+		line-height: 1;
+
+		> span {
+			display: block;
+		}
+
+		&::before,
+		&::after {
+			content: attr(data-label);
+			position: absolute;
+			top: var(--optical-nudge);
+			left: 0;
+			display: block;
+			padding-block: 0.22em;
+			color: var(--btn-text);
+			transition:
+				color 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+				transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		&::before {
+			transform: translateY(0);
+		}
+
+		&::after {
+			transform: translateY(135%);
+		}
+	}
+
+	@media (min-width: 1025px) {
+		&:hover &__text,
+		&:focus-visible &__text {
+			&::before {
+				transform: translateY(-135%);
+			}
+
+			&::after {
+				transform: translateY(0);
+			}
+		}
+	}
+}
+
+.block-button-row.is-color-fill .block-button {
+	--btn-text: #{$color-dark};
+}
+
+.block-button-row.is-alt-color-fill .block-button {
+	--btn-text: #{$color-dark};
+	background: $color-white;
+	color: var(--btn-text);
+
+	@media (min-width: 1025px) {
+		&:hover,
+		&:focus-visible {
+			--btn-text: #{$color-white};
+			background: $color-teal;
+		}
+	}
+}
+
+.block-button-row.is-outline .block-button {
+	--btn-text: #{$color-dark};
+	padding: 0 21px;
+	border: 1px solid $color-teal;
+	background: transparent;
+
+	@media (min-width: 1025px) {
+		&:hover,
+		&:focus-visible {
+			background: $color-teal;
+			border-color: $color-teal;
+		}
+	}
+}
+
+.block-button-row.is-alt-outline .block-button {
+	--btn-text: #{$color-white};
+	padding: 0 21px;
+	border: 1px solid $color-teal;
+	background: transparent;
+
+	@media (min-width: 1025px) {
+		&:hover,
+		&:focus-visible {
+			--btn-text: #{$color-white};
+			background: $color-teal;
+			border-color: $color-teal;
+		}
+	}
+}
+
+@supports not (text-box-trim: trim-both) {
+	.block-button__text {
+		--optical-nudge: 0.08em;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.block-button,
+	.block-button__text::before,
+	.block-button__text::after {
+		transition: none;
+	}
+
+	.block-button:hover .block-button__text,
+	.block-button:focus-visible .block-button__text {
+		&::before,
+		&::after {
+			transform: none;
+		}
+
+		&::after {
+			opacity: 0;
+		}
+	}
+}

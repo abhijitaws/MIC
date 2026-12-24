@@ -12,6 +12,23 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.1"
+    "@sanity/astro": "^4.1.2",
+    "@sanity/client": "^8.18.0",
+    "astro": "^7.5.1",
+    "groq": "^7.1.0",
+    "jquery": "3.7.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
+    "sanity": "^7.0.0",
+    "slick-carousel": "1.8.1",
+    "styled-components": "^6.7.0",
+    "swiper": "^14.5.0"
+  },
+  "devDependencies": {
+    "@types/jquery": "^3.5.33",
+    "@types/node": "^26.6.12",
+    "@types/slick-carousel": "^1.6.40",
+    "sass": "^1.109.0"
   }
 }

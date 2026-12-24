@@ -1,0 +1,21 @@
+---
+import PageBuilder from '../components/blocks/PageBuilder.astro';
+import Layout from '../layouts/Layout.astro';
+import {getPageBySlug, getPages} from '../utils/page';
+
+export async function getStaticPaths() {
+	const pages = await getPages();
+	return pages.map((page) => ({params: {slug: page.slug}}));
+}
+
+const slug = Astro.params.slug ?? '';
+const page = await getPageBySlug(slug);
+
+if (!page) {
+	return new Response('Not found', {status: 404});
+}
+---
+
+<Layout title={`${page.title} | MIC`}>
+	<PageBuilder blocks={page.blocks} />
+</Layout>

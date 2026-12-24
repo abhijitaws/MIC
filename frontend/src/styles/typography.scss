@@ -1,0 +1,9 @@
+@use 'variables' as *;
+
+@mixin text-ui {
+	color: $color-white;
+	font-size: 14px;
+	font-weight: $font-weight;
+	line-height: 23px;
+	text-transform: uppercase;
+}

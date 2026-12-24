@@ -1,0 +1,34 @@
+@use 'variables' as *;
+@use 'components/header';
+@use 'components/footer';
+@use 'components/hero';
+@use 'components/content';
+@use 'components/button';
+@use 'components/logo-marquee';
+@use 'components/featured-product';
+@use 'components/interactive-map';
+@use 'components/product-list';
+@use 'components/contact-form';
+@use 'components/section';
+@use 'components/columns';
+@use 'components/maximum-width';
+
+html,
+body {
+	margin: 0;
+	width: 100%;
+	min-height: 100%;
+	background: $color-dark;
+	color: $color-white;
+	font-family: $font-family;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	padding-top: 148px;
+}
+
+body:has(.hero) {
+	padding-top: 0;
+}

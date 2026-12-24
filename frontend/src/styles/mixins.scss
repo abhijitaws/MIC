@@ -1,0 +1,46 @@
+@use 'variables' as *;
+
+@mixin sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@mixin focus-ring($color: $color-teal, $offset: 4px) {
+	&:focus-visible {
+		outline: 2px solid $color;
+		outline-offset: $offset;
+	}
+}
+
+@mixin layout-box-vars {
+	--box-bg: initial;
+	--box-pt: initial;
+	--box-pt-t: initial;
+	--box-pt-m: initial;
+	--box-pr: initial;
+	--box-pr-t: initial;
+	--box-pr-m: initial;
+	--box-pb: initial;
+	--box-pb-t: initial;
+	--box-pb-m: initial;
+	--box-pl: initial;
+	--box-pl-t: initial;
+	--box-pl-m: initial;
+	--box-mt: initial;
+	--box-mt-t: initial;
+	--box-mt-m: initial;
+	--box-mb: initial;
+	--box-mb-t: initial;
+	--box-mb-m: initial;
+	--box-min: initial;
+	--box-min-t: initial;
+	--box-min-m: initial;
+	--box-height: initial;
+}

@@ -1,0 +1,19 @@
+---
+import {styleAttribute, visibilityClass, type HeadingBlock} from '../../utils/content';
+
+interface Props {
+	block: HeadingBlock;
+	embedded?: boolean;
+}
+
+const {block, embedded = false} = Astro.props;
+const Tag = block.level;
+---
+
+<Tag
+	class:list={[embedded ? 'is-embedded' : 'content-block', 'block-heading', visibilityClass(block.style)]}
+	data-level={block.level}
+	style={styleAttribute(block.style)}
+>
+	{block.text}
+</Tag>

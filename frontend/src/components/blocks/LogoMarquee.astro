@@ -1,0 +1,112 @@
+---
+import strip from '../../assets/logo-marquee/logos.png';
+import {layoutStyleAttribute, type LogoMarqueeBlock} from '../../utils/content';
+
+interface Props {
+	block: LogoMarqueeBlock;
+}
+
+const {block} = Astro.props;
+const logos = block.logos.length
+	? block.logos
+	: [
+			{key: 'strip-a', url: strip.src, alt: '', strip: true},
+			{key: 'strip-b', url: strip.src, alt: '', strip: true},
+		];
+---
+
+<section class="logo-marquee" style={layoutStyleAttribute(block)} data-speed={block.speed} aria-label="Manufacturers">
+	{
+		block.backgroundImage && (
+			<div class="logo-marquee__media">
+				<img src={block.backgroundImage.url} alt={block.backgroundImage.alt} />
+			</div>
+		)
+	}
+	<div class="logo-marquee__viewport">
+		<div class="logo-marquee__rail">
+			{
+				[0, 1].map((group) => (
+					<ul class="logo-marquee__group" aria-hidden={group === 1 ? 'true' : undefined}>
+						{logos.map((logo) => (
+							<li>
+								<img
+									class:list={[{'is-strip': 'strip' in logo && logo.strip}]}
+									src={logo.url}
+									alt={group === 0 ? logo.alt : ''}
+									width={'strip' in logo && logo.strip ? 1434 : undefined}
+									height={'strip' in logo && logo.strip ? 71 : 36}
+								/>
+							</li>
+						))}
+					</ul>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<script>
+	function fillMarquee(marquee: HTMLElement) {
+		const viewport = marquee.querySelector('.logo-marquee__viewport');
+		const groups = marquee.querySelectorAll<HTMLElement>('.logo-marquee__group');
+		if (!(viewport instanceof HTMLElement) || groups.length < 2) return;
+		const width = viewport.clientWidth;
+		groups.forEach((group) => {
+			if (group.dataset.ready !== 'true') {
+				group.dataset.ready = 'true';
+				[...group.children].forEach((item) => {
+					if (item instanceof HTMLElement) item.dataset.logo = 'true';
+				});
+			}
+			group.querySelectorAll('[data-clone]').forEach((item) => item.remove());
+			const originals = [...group.querySelectorAll<HTMLElement>('[data-logo]')];
+			if (originals.length === 0) return;
+			let copies = 0;
+			while (group.scrollWidth < width && copies < 24) {
+				originals.forEach((item) => {
+					const clone = item.cloneNode(true);
+					if (!(clone instanceof HTMLElement)) return;
+					clone.dataset.clone = 'true';
+					const img = clone.querySelector('img');
+					if (img) img.alt = '';
+					group.appendChild(clone);
+				});
+				copies += 1;
+			}
+		});
+		const rail = marquee.querySelector('.logo-marquee__rail');
+		const group = groups[0];
+		const speed = Number(marquee.dataset.speed);
+		if (rail instanceof HTMLElement && group && Number.isFinite(speed) && speed > 0) {
+			rail.style.animationDuration = `${group.getBoundingClientRect().width / speed}s`;
+		}
+	}
+
+	function fillWhenReady(marquee: HTMLElement) {
+		const images = [...marquee.querySelectorAll('img')];
+		const pending = images.filter((img) => !img.complete);
+		if (pending.length === 0) {
+			fillMarquee(marquee);
+			return;
+		}
+		let left = pending.length;
+		const done = () => {
+			left -= 1;
+			if (left === 0) fillMarquee(marquee);
+		};
+		pending.forEach((img) => {
+			img.addEventListener('load', done, {once: true});
+			img.addEventListener('error', done, {once: true});
+		});
+	}
+
+	function fillAll() {
+		document.querySelectorAll<HTMLElement>('.logo-marquee').forEach(fillWhenReady);
+	}
+
+	fillAll();
+	window.addEventListener('resize', () => {
+		document.querySelectorAll<HTMLElement>('.logo-marquee').forEach(fillMarquee);
+	});
+</script>

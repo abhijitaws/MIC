@@ -1,0 +1,174 @@
+---
+import 'swiper/css';
+import amdLogo from '../../assets/featured-product/amd-logo.svg';
+import arrowNext from '../../assets/featured-product/arrow-next.svg';
+import arrowPrev from '../../assets/featured-product/arrow-prev.svg';
+import productImage from '../../assets/featured-product/product.png';
+import {
+	layoutStyleAttribute,
+	visibilityClass,
+	type FeaturedProductBlock,
+	type FeaturedProductItem,
+} from '../../utils/content';
+
+interface Props {
+	block: FeaturedProductBlock;
+}
+
+const {block} = Astro.props;
+
+const sample: FeaturedProductItem = {
+	key: 'sample',
+	title: '5th Gen AMD EPYC Server CPUs',
+	text: 'Purpose built to accelerate data center, cloud, and AI workloads; the AMD EPYC 9005 server CPUs are driving new levels of enterprise computing performance.',
+	buttonLabel: 'Learn More',
+	href: '/products',
+	imageUrl: productImage.src,
+	imageAlt: 'AMD EPYC processor',
+	logoUrl: amdLogo.src,
+	logoAlt: 'AMD',
+};
+
+const products = block.products.length
+	? block.products
+	: [0, 1, 2, 3].map((index) => ({...sample, key: `sample-${index}`}));
+---
+
+<section
+	class:list={['featured-product', visibilityClass(block)]}
+	style={layoutStyleAttribute(block)}
+	data-featured-product
+	aria-roledescription="carousel"
+	aria-label={block.heading}
+>
+	<div class="featured-product__header">
+		<div class="featured-product__intro">
+			{
+				block.eyebrow && (
+					<p class="featured-product__eyebrow">
+						<span class="featured-product__mark" aria-hidden="true" />
+						{block.eyebrow}
+					</p>
+				)
+			}
+			<h2 class="featured-product__heading">{block.heading}</h2>
+		</div>
+		{
+			products.length > 1 && (
+				<div class="featured-product__controls">
+					<p class="featured-product__count" data-featured-count>
+						1 / {products.length}
+					</p>
+					<div class="featured-product__arrows">
+						<button
+							class="featured-product__arrow is-prev"
+							type="button"
+							data-featured-prev
+							aria-label="Previous product"
+						>
+							<img src={arrowPrev.src} width="48" height="48" alt="" />
+						</button>
+						<button
+							class="featured-product__arrow is-next"
+							type="button"
+							data-featured-next
+							aria-label="Next product"
+						>
+							<img src={arrowNext.src} width="48" height="48" alt="" />
+						</button>
+					</div>
+				</div>
+			)
+		}
+	</div>
+	<div class="featured-product__viewport swiper" data-featured-swiper>
+		<div class="swiper-wrapper">
+			{
+				products.map((product) => (
+					<article class="featured-product__card swiper-slide">
+						<div class="featured-product__media">
+							<img
+								src={product.imageUrl || productImage.src}
+								alt={product.imageAlt || product.title}
+							/>
+						</div>
+						<div class="featured-product__body">
+							<img
+								class="featured-product__logo"
+								src={product.logoUrl || amdLogo.src}
+								width="152"
+								height="36"
+								alt={product.logoAlt || ''}
+							/>
+							<div class="featured-product__copy">
+								<h3>{product.title}</h3>
+								{product.text && <p>{product.text}</p>}
+							</div>
+							{product.buttonLabel && product.href && (
+								<a class="featured-product__button" href={product.href}>
+									{product.buttonLabel}
+								</a>
+							)}
+						</div>
+					</article>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<script>
+	import Swiper from 'swiper';
+	import {Navigation} from 'swiper/modules';
+
+	document.querySelectorAll<HTMLElement>('[data-featured-product]').forEach((root) => {
+		const container = root.querySelector<HTMLElement>('[data-featured-swiper]');
+		const prev = root.querySelector<HTMLButtonElement>('[data-featured-prev]');
+		const next = root.querySelector<HTMLButtonElement>('[data-featured-next]');
+		const count = root.querySelector<HTMLElement>('[data-featured-count]');
+		const prevIcon = prev?.querySelector('img');
+		const nextIcon = next?.querySelector('img');
+		if (!container) return;
+
+		const prevIdle = prevIcon?.getAttribute('src') || '';
+		const nextActive = nextIcon?.getAttribute('src') || '';
+		const total = container.querySelectorAll('.swiper-slide').length;
+
+		function paint(swiper: Swiper) {
+			const index = swiper.params.loop ? swiper.realIndex : swiper.activeIndex;
+			const atStart = !swiper.params.loop && swiper.isBeginning;
+			const atEnd = !swiper.params.loop && swiper.isEnd;
+			if (count) count.textContent = `${index + 1} / ${total}`;
+			if (prevIcon) prevIcon.src = atStart ? prevIdle : nextActive;
+			if (nextIcon) nextIcon.src = atEnd ? prevIdle : nextActive;
+		}
+
+		const swiper = new Swiper(container, {
+			modules: [Navigation],
+			slidesPerView: 'auto',
+			centeredSlides: true,
+			loop: total > 1,
+			spaceBetween: 40,
+			speed: 400,
+			watchOverflow: true,
+			navigation:
+				prev && next
+					? {
+							prevEl: prev,
+							nextEl: next,
+							disabledClass: 'is-disabled',
+						}
+					: undefined,
+			breakpoints: {
+				0: {spaceBetween: 16},
+				768: {spaceBetween: 40},
+			},
+			on: {
+				init: paint,
+				slideChange: paint,
+			},
+		});
+
+		paint(swiper);
+	});
+</script>

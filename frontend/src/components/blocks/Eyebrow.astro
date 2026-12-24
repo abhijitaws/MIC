@@ -1,0 +1,17 @@
+---
+import {styleAttribute, visibilityClass, type EyebrowBlock} from '../../utils/content';
+
+interface Props {
+	block: EyebrowBlock;
+}
+
+const {block} = Astro.props;
+---
+
+<p
+	class:list={['content-block', 'block-eyebrow', visibilityClass(block.style)]}
+	style={styleAttribute(block.style)}
+>
+	<span class="block-eyebrow__mark" aria-hidden="true"></span>
+	{block.text}
+</p>

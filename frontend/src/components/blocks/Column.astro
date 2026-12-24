@@ -1,0 +1,27 @@
+---
+import {columnStyleAttribute, visibilityClass, type ColumnBlock} from '../../utils/content';
+import ContentBlocks from './ContentBlocks.astro';
+
+interface Props {
+	block: ColumnBlock;
+}
+
+const {block} = Astro.props;
+const Tag = block.href ? 'a' : 'div';
+---
+
+<Tag
+	class:list={[
+		'block-column',
+		{'is-row': block.contentLayout === 'flex', 'is-sized': Boolean(block.width)},
+		visibilityClass(block),
+	]}
+	href={block.href || undefined}
+	target={block.href && block.openInNewTab ? '_blank' : undefined}
+	rel={block.href && block.openInNewTab ? 'noreferrer noopener' : undefined}
+	style={columnStyleAttribute(block)}
+>
+	<div class="block-column__inner">
+		<ContentBlocks blocks={block.blocks} />
+	</div>
+</Tag>

@@ -1,0 +1,41 @@
+---
+import type {NestedBlock} from '../../utils/content';
+import Button from './Button.astro';
+import Buttons from './Buttons.astro';
+import ContactForm from './ContactForm.astro';
+import Columns from './Columns.astro';
+import Eyebrow from './Eyebrow.astro';
+import FeaturedProduct from './FeaturedProduct.astro';
+import InteractiveMap from './InteractiveMap.astro';
+import ProductList from './ProductList.astro';
+import Heading from './Heading.astro';
+import List from './List.astro';
+import LogoMarquee from './LogoMarquee.astro';
+import MaximumWidth from './MaximumWidth.astro';
+import Paragraph from './Paragraph.astro';
+
+interface Props {
+	blocks: NestedBlock[];
+}
+
+const {blocks} = Astro.props;
+---
+
+{
+	blocks.map((item) => {
+		if (item._type === 'heading') return <Heading block={item} />;
+		if (item._type === 'eyebrow') return <Eyebrow block={item} />;
+		if (item._type === 'paragraph') return <Paragraph block={item} />;
+		if (item._type === 'button') return <Button block={item} />;
+		if (item._type === 'buttons') return <Buttons block={item} />;
+		if (item._type === 'list') return <List block={item} />;
+		if (item._type === 'logoMarquee') return <LogoMarquee block={item} />;
+		if (item._type === 'featuredProduct') return <FeaturedProduct block={item} />;
+		if (item._type === 'interactiveMap') return <InteractiveMap block={item} />;
+		if (item._type === 'productList') return <ProductList block={item} />;
+		if (item._type === 'contactForm') return <ContactForm block={item} />;
+		if (item._type === 'columns') return <Columns block={item} />;
+		if (item._type === 'maximumWidth') return <MaximumWidth block={item} />;
+		return null;
+	})
+}

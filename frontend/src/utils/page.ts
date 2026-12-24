@@ -1,0 +1,686 @@
+import {defineQuery} from 'groq'
+import {sanityClient} from 'sanity:client'
+import {contentFrom, type ContentBlock} from './content'
+
+const textStyle = `
+  textColor,
+  fontFamily,
+  desktop,
+  tablet,
+  mobile,
+  marginTop,
+  marginBottom,
+  maxWidth,
+  showOnDesktop,
+  showOnTablet,
+  showOnMobile
+`
+
+const contactFormBlock = `
+  _type == "contactForm" => {
+    firstName{ label, placeholder },
+    lastName{ label, placeholder },
+    email{ label, placeholder },
+    phone{ label, placeholder },
+    company{ label, placeholder },
+    region{ label, placeholder },
+    regions,
+    message{ label, placeholder },
+    submitLabel,
+    privacyText,
+    privacyLabel,
+    privacyHref,
+    submitUrl,
+    successMessage,
+    errorMessage,
+    backgroundColor,
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    marginTop,
+    marginBottom,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile
+  }
+`
+
+const leafBlocks = `
+  _type == "heading" || _type == "paragraph" || _type == "eyebrow" => {
+    text,
+    level,
+    ${textStyle}
+  },
+  _type == "button" => {
+    label,
+    href,
+    openInNewTab,
+    variant,
+    minWidth
+  },
+  _type == "logoMarquee" => {
+    backgroundColor,
+    backgroundImage{ alt, "url": asset->url },
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    marginTop,
+    marginBottom,
+    speed,
+    logos[]{ _key, alt, "url": asset->url }
+  },
+  _type == "featuredProduct" => {
+    eyebrow,
+    heading,
+    backgroundColor,
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    marginTop,
+    marginBottom,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile,
+    products[]{
+      _key,
+      title,
+      text,
+      buttonLabel,
+      href,
+      image{ alt, "url": asset->url },
+      logo{ alt, "url": asset->url }
+    }
+  },
+  _type == "list" => {
+    kind,
+    items[]{ _key, text },
+    ${textStyle}
+  },
+  ${contactFormBlock}
+`
+
+const interactiveMapBlock = `
+  _type == "interactiveMap" => {
+    eyebrow,
+    heading,
+    text,
+    primaryButton{ label, href },
+    secondaryButton{ label, href },
+    backgroundColor,
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    marginTop,
+    marginBottom,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile,
+    pins[]{ _key, title, places, x, y }
+  }
+`
+
+const layoutFields = `
+  backgroundColor,
+  paddingTop,
+  paddingRight,
+  paddingBottom,
+  paddingLeft,
+  marginTop,
+  marginBottom,
+  minHeight,
+  showOnDesktop,
+  showOnTablet,
+  showOnMobile
+`
+
+const columnFields = `
+  name,
+  spanColumns,
+  spanRows,
+  width,
+  contentLayout,
+  verticalAlign,
+  horizontalAlign,
+  stackOrder,
+  borderColor,
+  borderWidth,
+  radius,
+  href,
+  openInNewTab,
+  ${layoutFields}
+`
+
+const buttonsBlock = `
+  _type == "buttons" => {
+    layout,
+    horizontalAlign,
+    tabletAlign,
+    mobileAlign,
+    marginTop,
+    marginBottom,
+    items[]{
+      _key,
+      _type,
+      label,
+      href,
+      openInNewTab,
+      variant,
+      minWidth
+    }
+  }
+`
+
+const maximumWidthBlock = `
+  _type == "maximumWidth" => {
+    name,
+    maxWidth,
+    horizontalAlign,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile,
+    content[]{
+      _key,
+      _type,
+      ${leafBlocks},
+      ${buttonsBlock}
+    }
+  }
+`
+
+const columnsBlock = `
+  _type == "columns" => {
+    name,
+    layout,
+    count,
+    columnGap,
+    rowGap,
+    verticalAlign,
+    horizontalAlign,
+    ${layoutFields},
+    columns[]{
+      _key,
+      _type,
+      ${columnFields},
+      content[]{
+        _key,
+        _type,
+        ${leafBlocks},
+        ${buttonsBlock},
+        ${maximumWidthBlock},
+        _type == "columns" => {
+          name,
+          layout,
+          count,
+          columnGap,
+          rowGap,
+          verticalAlign,
+          horizontalAlign,
+          ${layoutFields},
+          columns[]{
+            _key,
+            _type,
+            ${columnFields},
+            content[]{
+              _key,
+              _type,
+              ${leafBlocks},
+              ${buttonsBlock},
+              ${maximumWidthBlock}
+            }
+          }
+        }
+      }
+    }
+  }
+`
+
+const pageBuilderProjection = `
+    pageBuilder[]{
+      _key,
+      _type,
+      _type == "hero" => {
+        autoplaySeconds,
+        slides[]{
+          _key,
+          heading,
+          text,
+          navTitle,
+          navText,
+          primaryButton{ label, href },
+          secondaryButton{ label, href },
+          image{ alt, "url": asset->url },
+          featured{
+            title,
+            href,
+            image{ alt, "url": asset->url },
+            logo{ alt, "url": asset->url }
+          }
+        }
+      },
+      _type == "heading" || _type == "paragraph" || _type == "eyebrow" => {
+        text,
+        level,
+        textColor,
+        fontFamily,
+        desktop,
+        tablet,
+        mobile,
+        marginTop,
+        marginBottom,
+        maxWidth,
+        showOnDesktop,
+        showOnTablet,
+        showOnMobile
+      },
+      _type == "button" => {
+        label,
+        href,
+        openInNewTab,
+        variant,
+        minWidth
+      },
+      _type == "logoMarquee" => {
+        backgroundColor,
+        backgroundImage{ alt, "url": asset->url },
+        paddingTop,
+        paddingRight,
+        paddingBottom,
+        paddingLeft,
+        marginTop,
+        marginBottom,
+        speed,
+        logos[]{ _key, alt, "url": asset->url }
+      },
+      _type == "featuredProduct" => {
+        eyebrow,
+        heading,
+        backgroundColor,
+        paddingTop,
+        paddingRight,
+        paddingBottom,
+        paddingLeft,
+        marginTop,
+        marginBottom,
+        showOnDesktop,
+        showOnTablet,
+        showOnMobile,
+        products[]{
+          _key,
+          title,
+          text,
+          buttonLabel,
+          href,
+          image{ alt, "url": asset->url },
+          logo{ alt, "url": asset->url }
+        }
+      },
+      _type == "productList" => {
+        eyebrow,
+        heading,
+        backgroundColor,
+        paddingTop,
+        paddingRight,
+        paddingBottom,
+        paddingLeft,
+        marginTop,
+        marginBottom,
+        showOnDesktop,
+        showOnTablet,
+        showOnMobile,
+        items[]{ _key, title }
+      },
+      ${contactFormBlock},
+      ${interactiveMapBlock},
+      ${columnsBlock},
+      ${buttonsBlock},
+      ${maximumWidthBlock},
+      _type == "section" => {
+        anchor,
+        width,
+        height,
+        display,
+        verticalAlign,
+        backgroundColor,
+        backgroundGradient,
+        defaultGradient,
+        backgroundImage{ alt, "url": asset->url },
+        paddingTop,
+        paddingRight,
+        paddingBottom,
+        paddingLeft,
+        marginTop,
+        marginBottom,
+        minHeight,
+        showOnDesktop,
+        showOnTablet,
+        showOnMobile,
+        content[]{
+          _key,
+          _type,
+          _type == "heading" || _type == "paragraph" || _type == "eyebrow" => {
+            text,
+            level,
+            textColor,
+            fontFamily,
+            desktop,
+            tablet,
+            mobile,
+            marginTop,
+            marginBottom,
+            maxWidth,
+            showOnDesktop,
+            showOnTablet,
+            showOnMobile
+          },
+          _type == "button" => {
+            label,
+            href,
+            openInNewTab,
+            variant,
+            minWidth
+          },
+          _type == "logoMarquee" => {
+            backgroundColor,
+            backgroundImage{ alt, "url": asset->url },
+            paddingTop,
+            paddingRight,
+            paddingBottom,
+            paddingLeft,
+            marginTop,
+            marginBottom,
+            speed,
+            logos[]{ _key, alt, "url": asset->url }
+          },
+          _type == "featuredProduct" => {
+            eyebrow,
+            heading,
+            backgroundColor,
+            paddingTop,
+            paddingRight,
+            paddingBottom,
+            paddingLeft,
+            marginTop,
+            marginBottom,
+            showOnDesktop,
+            showOnTablet,
+            showOnMobile,
+            products[]{
+              _key,
+              title,
+              text,
+              buttonLabel,
+              href,
+              image{ alt, "url": asset->url },
+              logo{ alt, "url": asset->url }
+            }
+          },
+          _type == "productList" => {
+            eyebrow,
+            heading,
+            backgroundColor,
+            paddingTop,
+            paddingRight,
+            paddingBottom,
+            paddingLeft,
+            marginTop,
+            marginBottom,
+            showOnDesktop,
+            showOnTablet,
+            showOnMobile,
+            items[]{ _key, title }
+          },
+          ${contactFormBlock},
+          ${interactiveMapBlock},
+          ${columnsBlock},
+          ${buttonsBlock},
+          ${maximumWidthBlock},
+          _type == "list" => {
+            kind,
+            items[]{ _key, text },
+            textColor,
+            fontFamily,
+            desktop,
+            tablet,
+            mobile,
+            marginTop,
+            marginBottom,
+            maxWidth,
+            showOnDesktop,
+            showOnTablet,
+            showOnMobile
+          }
+        }
+      },
+      _type == "list" => {
+        kind,
+        items[]{ _key, text },
+        textColor,
+        fontFamily,
+        desktop,
+        tablet,
+        mobile,
+        marginTop,
+        marginBottom,
+        maxWidth,
+        showOnDesktop,
+        showOnTablet,
+        showOnMobile
+      }
+    }
+`
+
+const HOME_QUERY = defineQuery(`
+  *[_id == "home"][0]{
+    ${pageBuilderProjection}
+  }
+`)
+
+const PAGES_QUERY = defineQuery(`
+  *[_type == "page" && _id != "home"]{
+    title,
+    "slug": slug.current,
+    ${pageBuilderProjection}
+  }
+`)
+
+export type HeroButton = {label: string; href: string}
+
+export type HeroFeatured = {
+  title: string
+  href: string
+  imageUrl: string
+  imageAlt: string
+  logoUrl: string
+  logoAlt: string
+}
+
+export type HeroSlide = {
+  _key: string
+  heading: string
+  text: string
+  navTitle: string
+  navText: string
+  imageUrl: string
+  imageAlt: string
+  primaryButton: HeroButton | null
+  secondaryButton: HeroButton | null
+  featured: HeroFeatured | null
+}
+
+export type HeroBlock = {
+  _key: string
+  _type: 'hero'
+  autoplaySeconds: number
+  slides: HeroSlide[]
+}
+
+export type PageBlock = HeroBlock | ContentBlock
+
+type RawImage = {alt?: unknown; url?: unknown} | null
+type RawButton = {label?: unknown; href?: unknown} | null
+type RawFeatured = {title?: unknown; href?: unknown; image?: RawImage; logo?: RawImage} | null
+type RawSlide = {
+  _key?: unknown
+  heading?: unknown
+  text?: unknown
+  navTitle?: unknown
+  navText?: unknown
+  image?: RawImage
+  primaryButton?: RawButton
+  secondaryButton?: RawButton
+  featured?: RawFeatured
+} | null
+type RawBlock = {_key?: unknown; _type?: unknown; autoplaySeconds?: unknown; slides?: RawSlide[] | null} | null
+
+function text(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function buttonFrom(value: RawButton): HeroButton | null {
+  const label = text(value?.label)
+  const href = text(value?.href)
+  return label && href ? {label, href} : null
+}
+
+const fallbackSlides: HeroSlide[] = [
+  {
+    _key: 'sourcing',
+    heading: 'Sourcing the technology industries build on',
+    text: "Latin America's largest authorized AMD distributor, pairing deep in-stock inventory with fast, region-wide delivery.",
+    navTitle: 'Sourcing',
+    navText: 'Find the parts you need',
+    imageUrl: '',
+    imageAlt: 'AMD hardware',
+    primaryButton: {label: 'Explore More', href: '/products'},
+    secondaryButton: {label: 'Optional Secondary Button', href: '/services'},
+    featured: {
+      title: 'DRF4580L Small-Form Factor Direct RF Subsystem',
+      href: '/products',
+      imageUrl: '',
+      imageAlt: 'AMD EPYC processor',
+      logoUrl: '',
+      logoAlt: 'AMD',
+    },
+  },
+  {
+    _key: 'inventory',
+    heading: 'Inventory Management',
+    text: 'Real-time stock levels across the region.',
+    navTitle: 'Inventory Management',
+    navText: 'Real-time stock levels',
+    imageUrl: '',
+    imageAlt: 'AMD hardware',
+    primaryButton: {label: 'Explore More', href: '/products'},
+    secondaryButton: null,
+    featured: null,
+  },
+  {
+    _key: 'bom',
+    heading: 'Bill of Materials',
+    text: 'Upload a BOM, get a quote.',
+    navTitle: 'Bill of Materials',
+    navText: 'Upload a BOM, get a quote',
+    imageUrl: '',
+    imageAlt: 'AMD hardware',
+    primaryButton: {label: 'Explore More', href: '/products'},
+    secondaryButton: null,
+    featured: null,
+  },
+]
+
+function slideFrom(slide: RawSlide): HeroSlide | null {
+  const heading = text(slide?.heading)
+  const navTitle = text(slide?.navTitle)
+  if (typeof slide?._key !== 'string' || !heading || !navTitle) return null
+  const featuredTitle = text(slide.featured?.title)
+  const featuredHref = text(slide.featured?.href)
+  return {
+    _key: slide._key,
+    heading,
+    text: text(slide.text),
+    navTitle,
+    navText: text(slide.navText),
+    imageUrl: text(slide.image?.url),
+    imageAlt: text(slide.image?.alt),
+    primaryButton: buttonFrom(slide.primaryButton ?? null),
+    secondaryButton: buttonFrom(slide.secondaryButton ?? null),
+    featured: featuredTitle
+      ? {
+          title: featuredTitle,
+          href: featuredHref,
+          imageUrl: text(slide.featured?.image?.url),
+          imageAlt: text(slide.featured?.image?.alt),
+          logoUrl: text(slide.featured?.logo?.url),
+          logoAlt: text(slide.featured?.logo?.alt),
+        }
+      : null,
+  }
+}
+
+function heroFrom(block: RawBlock): HeroBlock | null {
+  if (block?._type !== 'hero' || typeof block._key !== 'string') return null
+  const slides = (block.slides ?? []).flatMap((slide) => {
+    const next = slideFrom(slide)
+    return next ? [next] : []
+  })
+  if (slides.length === 0) return null
+  const seconds = typeof block.autoplaySeconds === 'number' ? block.autoplaySeconds : 7
+  return {_key: block._key, _type: 'hero', autoplaySeconds: seconds, slides}
+}
+
+function blocksFrom(pageBuilder: RawBlock[] | null | undefined): PageBlock[] {
+  return (pageBuilder ?? []).flatMap((block): PageBlock[] => {
+    const hero = heroFrom(block)
+    if (hero) return [hero]
+    const content = contentFrom(block)
+    return content ? [content] : []
+  })
+}
+
+export function pageSlug(title: string, slug?: string | null) {
+  const source = (slug || title).trim().toLowerCase()
+  return source.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
+type RawPage = {
+  title?: unknown
+  slug?: unknown
+  pageBuilder?: RawBlock[] | null
+}
+
+export type SitePage = {
+  title: string
+  slug: string
+  blocks: PageBlock[]
+}
+
+function sitePageFrom(page: RawPage): SitePage | null {
+  const title = typeof page.title === 'string' ? page.title.trim() : ''
+  const slug = pageSlug(title, typeof page.slug === 'string' ? page.slug : '')
+  if (!title || !slug || slug === 'home' || slug === 'sanity-test') return null
+  return {title, slug, blocks: blocksFrom(page.pageBuilder)}
+}
+
+export async function getHomePage(): Promise<PageBlock[]> {
+  const page = (await sanityClient.fetch(HOME_QUERY)) as {pageBuilder?: RawBlock[] | null} | null
+  const blocks = blocksFrom(page?.pageBuilder)
+  if (blocks.length > 0) return blocks
+  return [{_key: 'hero', _type: 'hero', autoplaySeconds: 7, slides: fallbackSlides}]
+}
+
+export async function getPages(): Promise<SitePage[]> {
+  const pages = (await sanityClient.fetch(PAGES_QUERY)) as RawPage[] | null
+  return (pages ?? []).flatMap((page) => {
+    const next = sitePageFrom(page)
+    return next ? [next] : []
+  })
+}
+
+export async function getPageBySlug(slug: string): Promise<SitePage | null> {
+  const pages = await getPages()
+  return pages.find((page) => page.slug === slug) ?? null
+}

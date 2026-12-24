@@ -1,0 +1,318 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.hero {
+	position: relative;
+	height: 100vh;
+	height: 100dvh;
+	overflow: hidden;
+	color: $color-search;
+	font-family: $font-family;
+	font-stretch: semi-condensed;
+	font-weight: $font-weight;
+
+	.slides,
+	.slick-list,
+	.slick-track,
+	.slick-slide,
+	.slick-slide > div {
+		height: 100%;
+	}
+
+	.slides:not(.slick-initialized) .slide + .slide {
+		display: none;
+	}
+
+	.slide {
+		position: relative;
+		height: 100%;
+		overflow: hidden;
+
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			pointer-events: none;
+		}
+
+		&::before {
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: calc(345 / 800 * 100%);
+			background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.004));
+		}
+
+		&::after {
+			inset: 0;
+			background: linear-gradient(to right, rgba(0, 0, 0, 0.8), rgba(29, 38, 46, 0.003));
+		}
+	}
+
+	.background {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.copy,
+	.featured {
+		position: absolute;
+		z-index: 1;
+	}
+
+	.copy {
+		bottom: 218px;
+		left: 40px;
+		width: 527px;
+	}
+
+	h1,
+	h2,
+	p {
+		margin: 0;
+	}
+
+	h1,
+	h2 {
+		max-width: 527px;
+		color: $color-search;
+		font-size: 44px;
+		font-weight: $font-weight;
+		line-height: 44px;
+		white-space: pre-line;
+	}
+
+	.copy p {
+		max-width: 527px;
+		margin-top: 16px;
+		font-size: 16px;
+		line-height: 24px;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 23px;
+	}
+
+	.primary,
+	.secondary {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		height: 44px;
+		padding: 0 22px;
+		border-radius: 100px;
+		font-size: 12px;
+		line-height: 1;
+		text-decoration: none;
+		text-transform: uppercase;
+		@include focus-ring($color-white, 3px);
+	}
+
+	.primary {
+		min-width: 148px;
+		background: $color-teal;
+		color: $color-dark;
+	}
+
+	.secondary {
+		min-width: 224px;
+		border: 1px solid $color-teal;
+		color: $color-white;
+	}
+
+	.featured {
+		right: 40px;
+		bottom: 218px;
+		display: flex;
+		width: 440px;
+		height: 184px;
+		overflow: hidden;
+		border-radius: 4px;
+		background: $color-white;
+		color: #323232;
+		text-decoration: none;
+	}
+
+	.photo {
+		flex: none;
+		width: 200px;
+		background: $color-search;
+
+		img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: contain;
+		}
+	}
+
+	.info {
+		flex: 1;
+		min-width: 0;
+		padding: 25px 48px 0 20px;
+	}
+
+	.brand {
+		display: block;
+		width: 101px;
+		height: 24px;
+	}
+
+	.name {
+		display: block;
+		width: 198px;
+		margin-top: 29px;
+		font-size: 16px;
+		line-height: 19px;
+	}
+
+	.arrow {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 40px;
+		height: 40px;
+	}
+
+	.pause {
+		position: absolute;
+		right: 40px;
+		bottom: 134px;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 1px solid $color-white;
+		border-radius: 100px;
+		background: rgb(0 0 0 / 40%);
+		color: $color-white;
+		cursor: pointer;
+		@include focus-ring($color-white, 3px);
+	}
+
+	.icon-play {
+		display: none;
+	}
+
+	&.is-paused {
+		.icon-pause {
+			display: none;
+		}
+
+		.icon-play {
+			display: block;
+		}
+	}
+
+	.tabs {
+		position: absolute;
+		right: 40px;
+		bottom: 18px;
+		left: 40px;
+		z-index: 2;
+		display: flex;
+		gap: 8px;
+	}
+
+	.tab {
+		position: relative;
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		align-items: flex-start;
+		height: 100px;
+		padding: 31px 20px 16px;
+		overflow: hidden;
+		border: 0;
+		border-radius: 4px;
+		background: rgb(0 0 0 / 40%);
+		color: #6d727a;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		backdrop-filter: blur(42px);
+		@include focus-ring;
+
+		&.is-active {
+			background: rgb(0 145 171 / 20%);
+			color: $color-white;
+			backdrop-filter: blur(17px);
+
+			.detail {
+				color: #a0a7b3;
+			}
+		}
+	}
+
+	.bar {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 4px;
+		background: $color-teal;
+		transform: scaleX(0);
+		transform-origin: left center;
+	}
+
+	.label {
+		font-size: 20px;
+		line-height: 20px;
+	}
+
+	.detail {
+		margin-top: 6px;
+		font-size: 16px;
+		line-height: 20px;
+	}
+}
+
+@media (max-width: 900px) {
+	.hero {
+		.copy {
+			right: 24px;
+			bottom: 224px;
+			left: 24px;
+			width: auto;
+		}
+
+		h1,
+		h2 {
+			font-size: 32px;
+			line-height: 36px;
+		}
+
+		.featured {
+			display: none;
+		}
+
+		.pause {
+			right: 24px;
+			bottom: 132px;
+		}
+
+		.tabs {
+			right: 0;
+			bottom: 16px;
+			left: 0;
+			padding: 0 24px 8px;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+		}
+
+		.tab {
+			flex: 0 0 260px;
+			scroll-snap-align: center;
+		}
+	}
+}

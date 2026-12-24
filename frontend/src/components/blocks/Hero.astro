@@ -1,0 +1,205 @@
+---
+import 'slick-carousel/slick/slick.css';
+import arrow from '../../assets/hero/arrow.svg';
+import background from '../../assets/hero/background.png';
+import brand from '../../assets/hero/brand.svg';
+import product from '../../assets/hero/product.png';
+import type {HeroBlock, HeroSlide} from '../../utils/page';
+
+interface Props {
+	block: HeroBlock;
+}
+
+const {block} = Astro.props;
+
+function picture(slide: HeroSlide) {
+	return {
+		url: slide.imageUrl || background.src,
+		alt: slide.imageAlt || 'AMD hardware',
+	};
+}
+---
+
+<section class="hero" data-hero data-duration={block.autoplaySeconds * 1000}>
+	<div class="slides" data-hero-slides>
+		{
+			block.slides.map((slide, index) => {
+				const image = picture(slide);
+				const featured = slide.featured;
+				return (
+					<article class="slide">
+						<img class="background" src={image.url} alt={image.alt} />
+						<div class="copy">
+							{index === 0 ? <h1>{slide.heading}</h1> : <h2>{slide.heading}</h2>}
+							{slide.text && <p>{slide.text}</p>}
+							<div class="actions">
+								{slide.primaryButton && (
+									<a class="primary" href={slide.primaryButton.href}>
+										{slide.primaryButton.label}
+									</a>
+								)}
+								{slide.secondaryButton && (
+									<a class="secondary" href={slide.secondaryButton.href}>
+										{slide.secondaryButton.label}
+									</a>
+								)}
+							</div>
+						</div>
+						{featured && (
+							<a class="featured" href={featured.href || undefined}>
+								<span class="photo">
+									<img
+										src={featured.imageUrl || product.src}
+										alt={featured.imageAlt || featured.title}
+									/>
+								</span>
+								<span class="info">
+									<img
+										class="brand"
+										src={featured.logoUrl || brand.src}
+										width="101"
+										height="24"
+										alt={featured.logoAlt || 'AMD'}
+									/>
+									<span class="name">{featured.title}</span>
+								</span>
+								<img class="arrow" src={arrow.src} width="40" height="40" alt="" />
+							</a>
+						)}
+					</article>
+				);
+			})
+		}
+	</div>
+	{
+		block.slides.length > 1 && (
+			<button class="pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause slides">
+				<svg class="icon-pause" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
+					<path fill="currentColor" d="M0 0h3.2v12H0zM6.8 0H10v12H6.8z" />
+				</svg>
+				<svg class="icon-play" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
+					<path fill="currentColor" d="M0 0l10 6-10 6z" />
+				</svg>
+			</button>
+		)
+	}
+	<div class="tabs" data-hero-tabs>
+		{
+			block.slides.map((slide, index) => (
+				<button
+					class:list={['tab', { 'is-active': index === 0 }]}
+					type="button"
+					data-hero-tab
+					data-index={index}
+					aria-selected={index === 0 ? 'true' : 'false'}
+				>
+					<span class="bar" />
+					<span class="label">{slide.navTitle}</span>
+					{slide.navText && <span class="detail">{slide.navText}</span>}
+				</button>
+			))
+		}
+	</div>
+</section>
+
+<script>
+	import jquery from 'jquery';
+	import slickCarousel from 'slick-carousel';
+
+	const attachSlick = slickCarousel as unknown as (
+		root: Window,
+		jquery: typeof jquery,
+	) => typeof jquery;
+	const $ = typeof slickCarousel === 'function' ? attachSlick(window, jquery) : jquery;
+
+	document.querySelectorAll<HTMLElement>('[data-hero]').forEach((hero) => {
+		const slides = hero.querySelector<HTMLElement>('[data-hero-slides]');
+		const tabs = [...hero.querySelectorAll<HTMLButtonElement>('[data-hero-tab]')];
+		const pause = hero.querySelector<HTMLButtonElement>('[data-hero-pause]');
+		if (!slides || tabs.length === 0) return;
+
+		const duration = Number(hero.dataset.duration) || 7000;
+		const slider = $(slides);
+		slider.slick({
+			fade: true,
+			autoplay: false,
+			arrows: false,
+			dots: false,
+			infinite: true,
+			speed: 700,
+			pauseOnHover: false,
+			adaptiveHeight: false,
+			waitForAnimate: false,
+		});
+
+		let index = 0;
+		let paused = false;
+		let elapsed = 0;
+		let started = performance.now();
+		let frame = 0;
+
+		function paint(amount: number) {
+			tabs.forEach((tab, tabIndex) => {
+				const bar = tab.querySelector<HTMLElement>('.bar');
+				if (!bar) return;
+				bar.style.transform = `scaleX(${tabIndex === index ? amount : 0})`;
+			});
+		}
+
+		function tick(now: number) {
+			if (paused || tabs.length < 2) return;
+			const amount = Math.min(1, (elapsed + (now - started)) / duration);
+			paint(amount);
+			if (amount >= 1) {
+				slider.slick('slickNext');
+				return;
+			}
+			frame = requestAnimationFrame(tick);
+		}
+
+		function activate(next: number) {
+			index = next;
+			elapsed = 0;
+			started = performance.now();
+			cancelAnimationFrame(frame);
+			tabs.forEach((tab, tabIndex) => {
+				const active = tabIndex === index;
+				tab.classList.toggle('is-active', active);
+				tab.setAttribute('aria-selected', String(active));
+			});
+			paint(0);
+			if (!paused && tabs.length > 1) frame = requestAnimationFrame(tick);
+			if (window.matchMedia('(max-width: 900px)').matches) {
+				tabs[index]?.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'});
+			}
+		}
+
+		slider.on('afterChange', (_event, _slick, current: number) => {
+			activate(current);
+		});
+
+		tabs.forEach((tab) => {
+			tab.addEventListener('click', () => {
+				const next = Number(tab.dataset.index);
+				if (Number.isNaN(next) || next === index) return;
+				slider.slick('slickGoTo', next);
+			});
+		});
+
+		pause?.addEventListener('click', () => {
+			paused = !paused;
+			hero.classList.toggle('is-paused', paused);
+			pause.setAttribute('aria-pressed', String(paused));
+			pause.setAttribute('aria-label', paused ? 'Play slides' : 'Pause slides');
+			if (paused) {
+				elapsed += performance.now() - started;
+				cancelAnimationFrame(frame);
+				return;
+			}
+			started = performance.now();
+			frame = requestAnimationFrame(tick);
+		});
+
+		activate(0);
+	});
+</script>

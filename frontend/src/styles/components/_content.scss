@@ -1,0 +1,186 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+@mixin responsive-type($size, $line) {
+	font-size: var(--fs, #{$size});
+	line-height: var(--lh, #{$line});
+	letter-spacing: var(--ls, normal);
+	font-weight: var(--fw, #{$font-weight});
+	text-align: var(--align, left);
+	text-transform: var(--transform, none);
+	max-width: var(--max, none);
+
+	@media (max-width: 1024px) {
+		font-size: var(--fs-t, var(--fs, #{$size}));
+		line-height: var(--lh-t, var(--lh, #{$line}));
+		letter-spacing: var(--ls-t, var(--ls, normal));
+		font-weight: var(--fw-t, var(--fw, #{$font-weight}));
+		text-align: var(--align-t, var(--align, left));
+		text-transform: var(--transform-t, var(--transform, none));
+		max-width: var(--max-t, var(--max, none));
+	}
+
+	@media (max-width: 767px) {
+		font-size: var(--fs-m, var(--fs-t, var(--fs, #{$size})));
+		line-height: var(--lh-m, var(--lh-t, var(--lh, #{$line})));
+		letter-spacing: var(--ls-m, var(--ls-t, var(--ls, normal)));
+		font-weight: var(--fw-m, var(--fw-t, var(--fw, #{$font-weight})));
+		text-align: var(--align-m, var(--align-t, var(--align, left)));
+		text-transform: var(--transform-m, var(--transform-t, var(--transform, none)));
+		max-width: var(--max-m, var(--max-t, var(--max, none)));
+	}
+}
+
+@mixin responsive-space {
+	margin-top: var(--mt, 0);
+	margin-bottom: var(--mb, 16px);
+
+	@media (max-width: 1024px) {
+		margin-top: var(--mt-t, var(--mt, 0));
+		margin-bottom: var(--mb-t, var(--mb, 16px));
+	}
+
+	@media (max-width: 767px) {
+		margin-top: var(--mt-m, var(--mt-t, var(--mt, 0)));
+		margin-bottom: var(--mb-m, var(--mb-t, var(--mb, 16px)));
+	}
+}
+
+.content-block {
+	box-sizing: border-box;
+	width: min(1360px, calc(100% - 80px));
+	margin-right: auto;
+	margin-left: auto;
+	color: var(--color, #{$color-dark});
+	font-family: var(--font, #{$font-family});
+	font-stretch: semi-condensed;
+	text-align: var(--align, left);
+	@include responsive-space;
+
+	@media (max-width: 1024px) {
+		text-align: var(--align-t, var(--align, left));
+	}
+
+	@media (max-width: 767px) {
+		text-align: var(--align-m, var(--align-t, var(--align, left)));
+	}
+
+	@media (max-width: 767px) {
+		width: calc(100% - 48px);
+	}
+}
+
+.hero + .content-block {
+	margin-top: var(--mt, 48px);
+}
+
+.block-heading,
+.block-paragraph,
+.block-list,
+.block-eyebrow {
+	white-space: pre-line;
+}
+
+.block-eyebrow {
+	color: var(--color, #{$color-dark});
+	@include responsive-type(12px, 1.2);
+	text-transform: var(--transform, uppercase);
+
+	@media (max-width: 1024px) {
+		text-transform: var(--transform-t, var(--transform, uppercase));
+	}
+
+	@media (max-width: 767px) {
+		text-transform: var(--transform-m, var(--transform-t, var(--transform, uppercase)));
+	}
+
+	&__mark {
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-right: 10px;
+		background: $color-teal;
+		vertical-align: middle;
+	}
+}
+
+.block-heading {
+	font-weight: var(--fw, #{$font-weight});
+
+	&[data-level='h1'] {
+		@include responsive-type(52px, 1.15);
+	}
+
+	&[data-level='h2'] {
+		@include responsive-type(44px, 1.1);
+	}
+
+	&[data-level='h3'] {
+		@include responsive-type(32px, 1.2);
+	}
+
+	&[data-level='h4'] {
+		@include responsive-type(28px, 1.25);
+	}
+
+	&[data-level='h5'] {
+		@include responsive-type(22px, 1.3);
+	}
+
+	&[data-level='h6'] {
+		@include responsive-type(18px, 1.35);
+	}
+}
+
+.block-paragraph,
+.block-list {
+	@include responsive-type(16px, 1.5);
+}
+
+.block-list {
+	padding-left: 1.25em;
+
+	li + li {
+		margin-top: 8px;
+	}
+
+	&.is-check {
+		padding-left: 0;
+		list-style: none;
+
+		li {
+			position: relative;
+			padding-left: 28px;
+
+			&::before {
+				content: '';
+				position: absolute;
+				top: 0.35em;
+				left: 2px;
+				width: 7px;
+				height: 12px;
+				border-right: 2px solid currentColor;
+				border-bottom: 2px solid currentColor;
+				transform: rotate(45deg);
+			}
+		}
+	}
+}
+
+@media (min-width: 1025px) {
+	.is-hidden-desktop {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+	.is-hidden-tablet {
+		display: none;
+	}
+}
+
+@media (max-width: 767px) {
+	.is-hidden-mobile {
+		display: none;
+	}
+}

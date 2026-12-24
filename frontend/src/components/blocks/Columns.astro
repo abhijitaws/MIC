@@ -1,0 +1,24 @@
+---
+import {columnsStyleAttribute, visibilityClass, type ColumnsBlock} from '../../utils/content';
+import Column from './Column.astro';
+
+interface Props {
+	block: ColumnsBlock;
+}
+
+const {block} = Astro.props;
+---
+
+<div
+	class:list={[
+		'block-columns',
+		block.layout === 'flex' ? 'is-flex' : 'is-grid',
+		`is-count-${block.count}`,
+		visibilityClass(block),
+	]}
+	style={columnsStyleAttribute(block)}
+>
+	<div class="block-columns__grid">
+		{block.columns.map((column) => <Column block={column} />)}
+	</div>
+</div>

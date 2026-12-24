@@ -1,0 +1,101 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.logo-marquee {
+	position: relative;
+	box-sizing: border-box;
+	width: 100%;
+	@include layout-box-vars;
+	color: $color-dark;
+	margin-top: var(--box-mt, 0);
+	margin-bottom: var(--box-mb, 0);
+	padding: var(--box-pt, 40px) var(--box-pr, 0) var(--box-pb, 40px) var(--box-pl, 0);
+
+	@media (max-width: 1024px) {
+		margin-top: var(--box-mt-t, var(--box-mt, 0));
+		margin-bottom: var(--box-mb-t, var(--box-mb, 0));
+		padding: var(--box-pt-t, var(--box-pt, 40px)) var(--box-pr-t, var(--box-pr, 0)) var(--box-pb-t, var(--box-pb, 40px))
+			var(--box-pl-t, var(--box-pl, 0));
+	}
+
+	@media (max-width: 767px) {
+		margin-top: var(--box-mt-m, var(--box-mt-t, var(--box-mt, 0)));
+		margin-bottom: var(--box-mb-m, var(--box-mb-t, var(--box-mb, 0)));
+		padding: var(--box-pt-m, var(--box-pt-t, var(--box-pt, 40px))) var(--box-pr-m, var(--box-pr-t, var(--box-pr, 0)))
+			var(--box-pb-m, var(--box-pb-t, var(--box-pb, 40px))) var(--box-pl-m, var(--box-pl-t, var(--box-pl, 0)));
+	}
+
+	&__media {
+		position: absolute;
+		inset: 0;
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+
+	&__viewport {
+		position: relative;
+		overflow: hidden;
+	}
+
+	&__rail {
+		display: flex;
+		width: max-content;
+		animation: logo-marquee-scroll 80s linear infinite;
+	}
+
+	&__viewport:hover &__rail {
+		animation-play-state: paused;
+	}
+
+	&__group {
+		display: flex;
+		align-items: center;
+		gap: 56px;
+		height: 71px;
+		margin: 0;
+		padding: 0 56px 0 0;
+		list-style: none;
+	}
+
+	&__group:has(.is-strip) {
+		gap: 0;
+		padding-right: 0;
+	}
+
+	img {
+		display: block;
+		width: auto;
+		height: 36px;
+	}
+
+	img.is-strip {
+		height: 71px;
+	}
+}
+
+.block-section.is-boxed > .block-section__inner > .logo-marquee {
+	width: 100cqw;
+	max-width: none;
+	margin-left: calc(50% - 50cqw);
+	margin-right: calc(50% - 50cqw);
+}
+
+@keyframes logo-marquee-scroll {
+	from {
+		transform: translateX(0);
+	}
+
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.logo-marquee__rail {
+		animation: none;
+	}
+}

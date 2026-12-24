@@ -1,0 +1,45 @@
+---
+import type {PageBlock} from '../../utils/page';
+import Button from './Button.astro';
+import Buttons from './Buttons.astro';
+import ContactForm from './ContactForm.astro';
+import Columns from './Columns.astro';
+import Eyebrow from './Eyebrow.astro';
+import FeaturedProduct from './FeaturedProduct.astro';
+import InteractiveMap from './InteractiveMap.astro';
+import ProductList from './ProductList.astro';
+import Heading from './Heading.astro';
+import Hero from './Hero.astro';
+import List from './List.astro';
+import LogoMarquee from './LogoMarquee.astro';
+import MaximumWidth from './MaximumWidth.astro';
+import Paragraph from './Paragraph.astro';
+import Section from './Section.astro';
+
+interface Props {
+	blocks: PageBlock[];
+}
+
+const {blocks} = Astro.props;
+---
+
+{
+	blocks.map((block) => {
+		if (block._type === 'hero') return <Hero block={block} />;
+		if (block._type === 'heading') return <Heading block={block} />;
+		if (block._type === 'eyebrow') return <Eyebrow block={block} />;
+		if (block._type === 'paragraph') return <Paragraph block={block} />;
+		if (block._type === 'button') return <Button block={block} />;
+		if (block._type === 'buttons') return <Buttons block={block} />;
+		if (block._type === 'list') return <List block={block} />;
+		if (block._type === 'logoMarquee') return <LogoMarquee block={block} />;
+		if (block._type === 'featuredProduct') return <FeaturedProduct block={block} />;
+		if (block._type === 'interactiveMap') return <InteractiveMap block={block} />;
+		if (block._type === 'productList') return <ProductList block={block} />;
+		if (block._type === 'contactForm') return <ContactForm block={block} />;
+		if (block._type === 'section') return <Section block={block} />;
+		if (block._type === 'columns') return <Columns block={block} />;
+		if (block._type === 'maximumWidth') return <MaximumWidth block={block} />;
+		return null;
+	})
+}

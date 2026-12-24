@@ -1,1 +1,47 @@
-export const schemaTypes = []
+import {button} from './blocks/button'
+import {buttons} from './blocks/buttons'
+import {contactForm} from './blocks/contactForm'
+import {column, columns} from './blocks/columns'
+import {eyebrow} from './blocks/eyebrow'
+import {heading} from './blocks/heading'
+import {hero} from './blocks/hero'
+import {list} from './blocks/list'
+import {featuredProduct} from './blocks/featuredProduct'
+import {interactiveMap} from './blocks/interactiveMap'
+import {productList} from './blocks/productList'
+import {logoMarquee} from './blocks/logoMarquee'
+import {maximumWidth} from './blocks/maximumWidth'
+import {paragraph} from './blocks/paragraph'
+import {section} from './blocks/section'
+import {footer} from './footer'
+import {header} from './header'
+import {navChild, navLink, navigation} from './navigation'
+import {page} from './page'
+import {footerScript, headerScript} from './scripts'
+
+export const schemaTypes = [
+  header,
+  navigation,
+  navLink,
+  navChild,
+  footer,
+  headerScript,
+  footerScript,
+  hero,
+  heading,
+  eyebrow,
+  paragraph,
+  button,
+  buttons,
+  list,
+  logoMarquee,
+  featuredProduct,
+  interactiveMap,
+  productList,
+  contactForm,
+  maximumWidth,
+  column,
+  columns,
+  section,
+  page,
+]

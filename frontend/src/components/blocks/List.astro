@@ -1,0 +1,22 @@
+---
+import {styleAttribute, visibilityClass, type ListBlock} from '../../utils/content';
+
+interface Props {
+	block: ListBlock;
+}
+
+const {block} = Astro.props;
+const Tag = block.kind === 'number' ? 'ol' : 'ul';
+---
+
+<Tag
+	class:list={[
+		'content-block',
+		'block-list',
+		{'is-check': block.kind === 'check'},
+		visibilityClass(block.style),
+	]}
+	style={styleAttribute(block.style)}
+>
+	{block.items.map((item) => <li>{item.text}</li>)}
+</Tag>

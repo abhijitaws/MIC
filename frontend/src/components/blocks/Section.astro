@@ -1,0 +1,43 @@
+---
+import {sectionStyleAttribute, visibilityClass, type SectionBlock} from '../../utils/content';
+import ContentBlocks from './ContentBlocks.astro';
+
+interface Props {
+	block: SectionBlock;
+}
+
+const {block} = Astro.props;
+---
+
+<section
+	class:list={[
+		'block-section',
+		block.width === 'full' ? 'is-full' : 'is-boxed',
+		block.display === 'flex' && 'is-flex',
+		block.display === 'flex' && `is-align-${block.verticalAlign}`,
+		block.backgroundGradient && 'has-gradient',
+		block.defaultGradient && 'has-default-gradient',
+		visibilityClass(block),
+	]}
+	id={block.anchor || undefined}
+	style={sectionStyleAttribute(block)}
+>
+	{
+		block.backgroundImage && (
+			<div class="block-section__media">
+				<img src={block.backgroundImage.url} alt={block.backgroundImage.alt} />
+			</div>
+		)
+	}
+	{
+		block.backgroundGradient && (
+			<div class="block-section__gradient" style={`background:${block.backgroundGradient}`} />
+		)
+	}
+	{
+		block.defaultGradient && <div class="block-section__gradient is-default" />
+	}
+	<div class="block-section__inner">
+		<ContentBlocks blocks={block.blocks} />
+	</div>
+</section>

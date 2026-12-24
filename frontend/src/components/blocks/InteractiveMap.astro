@@ -1,0 +1,290 @@
+---
+import mapImage from '../../assets/interactive-map/map.svg';
+import pinActive from '../../assets/interactive-map/pin-hover.svg';
+import pinIdle from '../../assets/interactive-map/pin.svg';
+import rule from '../../assets/interactive-map/line.svg';
+import {
+	layoutStyleAttribute,
+	visibilityClass,
+	type InteractiveMapBlock,
+	type InteractiveMapPin,
+} from '../../utils/content';
+
+interface Props {
+	block: InteractiveMapBlock;
+}
+
+const {block} = Astro.props;
+
+const samplePins: InteractiveMapPin[] = [
+	{
+		key: 'sample-north-america',
+		title: 'North America',
+		places: ['Canada', 'Mexico', 'United States'],
+		x: 16,
+		y: 36,
+	},
+	{
+		key: 'sample-central-america',
+		title: 'Central America',
+		places: ['Costa Rica', 'Guatemala', 'Honduras', 'Nicaragua', 'Panama'],
+		x: 20,
+		y: 50,
+	},
+	{
+		key: 'sample-caribbean',
+		title: 'Caribbean',
+		places: ['Dominican Republic', 'Jamaica', 'Puerto Rico', 'Trinidad and Tobago'],
+		x: 27,
+		y: 44,
+	},
+	{
+		key: 'sample-south-america',
+		title: 'South America',
+		places: [
+			'Argentina',
+			'Bolivia',
+			'Brazil',
+			'Chile',
+			'Colombia',
+			'Ecuador',
+			'French Guiana',
+			'Paraguay',
+			'Peru',
+			'Suriname',
+			'Uruguay',
+			'Venezuela',
+		],
+		x: 29,
+		y: 67,
+	},
+	{
+		key: 'sample-europe',
+		title: 'Europe',
+		places: ['France', 'Germany', 'Italy', 'Netherlands', 'Spain', 'United Kingdom'],
+		x: 50,
+		y: 32,
+	},
+	{
+		key: 'sample-africa',
+		title: 'Africa',
+		places: ['Egypt', 'Kenya', 'Morocco', 'Nigeria', 'South Africa'],
+		x: 52,
+		y: 52,
+	},
+];
+
+const pins = block.pins.length ? block.pins : samplePins;
+const panelId = `interactive-map-panel-${block._key}`;
+---
+
+<section
+	class:list={['interactive-map', visibilityClass(block)]}
+	style={layoutStyleAttribute(block)}
+	data-interactive-map
+	aria-label={block.heading}
+>
+	<div class="interactive-map__layout">
+		<div class="interactive-map__copy">
+			{
+				block.eyebrow && (
+					<p class="interactive-map__eyebrow">
+						<span class="interactive-map__mark" aria-hidden="true" />
+						{block.eyebrow}
+					</p>
+				)
+			}
+			<h2 class="interactive-map__heading">{block.heading}</h2>
+			{block.text && <p class="interactive-map__text">{block.text}</p>}
+			{
+				(block.primaryButton || block.secondaryButton) && (
+					<div class="interactive-map__actions">
+						{block.primaryButton && (
+							<a class="interactive-map__button" href={block.primaryButton.href}>
+								{block.primaryButton.label}
+							</a>
+						)}
+						{block.secondaryButton && (
+							<a class="interactive-map__button is-outline" href={block.secondaryButton.href}>
+								{block.secondaryButton.label}
+							</a>
+						)}
+					</div>
+				)
+			}
+		</div>
+		<div class="interactive-map__stage" data-map-stage>
+			<img
+				class="interactive-map__map"
+				src={mapImage.src}
+				width="1025"
+				height="578"
+				alt=""
+			/>
+			{
+				pins.map((pin, index) => (
+					<button
+						class="interactive-map__pin"
+						type="button"
+						style={`left:${pin.x}%;top:${pin.y}%;--radar-delay:${(index % 6) * 0.35}s`}
+						data-map-pin
+						data-title={pin.title}
+						data-places={JSON.stringify(pin.places)}
+						aria-expanded="false"
+						aria-controls={panelId}
+						aria-label={pin.title}
+					>
+						<span class="interactive-map__pulse" aria-hidden="true" />
+						<span class="interactive-map__pulse" aria-hidden="true" />
+						<img
+							class="interactive-map__pin-art is-idle"
+							src={pinIdle.src}
+							width="58"
+							height="57"
+							alt=""
+						/>
+						<img
+							class="interactive-map__pin-art is-active"
+							src={pinActive.src}
+							width="58"
+							height="57"
+							alt=""
+						/>
+					</button>
+				))
+			}
+			<div
+				class="interactive-map__panel"
+				id={panelId}
+				data-map-panel
+				hidden
+				role="dialog"
+				aria-modal="false"
+			>
+				<p class="interactive-map__panel-title" data-map-title></p>
+				<img class="interactive-map__rule" src={rule.src} width="48" height="1" alt="" />
+				<ul class="interactive-map__places" data-map-places></ul>
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	const desktopQuery = window.matchMedia('(min-width: 768px)');
+
+	function placesOf(pin: HTMLButtonElement) {
+		try {
+			const value = JSON.parse(pin.dataset.places || '[]');
+			return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+		} catch {
+			return [];
+		}
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-interactive-map]').forEach((root) => {
+		const stage = root.querySelector<HTMLElement>('[data-map-stage]');
+		const panel = root.querySelector<HTMLElement>('[data-map-panel]');
+		const title = root.querySelector<HTMLElement>('[data-map-title]');
+		const list = root.querySelector<HTMLElement>('[data-map-places]');
+		const pins = [...root.querySelectorAll<HTMLButtonElement>('[data-map-pin]')];
+		if (!stage || !panel || !title || !list) return;
+
+		let active: HTMLButtonElement | null = null;
+
+		function close() {
+			if (!active || !panel || !title || !list) return;
+			active.classList.remove('is-active');
+			active.setAttribute('aria-expanded', 'false');
+			active = null;
+			panel.hidden = true;
+			title.textContent = '';
+			list.replaceChildren();
+		}
+
+		function place(pin: HTMLButtonElement) {
+			if (!stage || !panel) return;
+			const gap = 16;
+			const pinBox = pin.getBoundingClientRect();
+			const stageBox = stage.getBoundingClientRect();
+			const width = panel.offsetWidth;
+			const height = panel.offsetHeight;
+			let left = pin.offsetLeft + pinBox.width / 2 + gap;
+			let top = pin.offsetTop - 18;
+			if (left + width > stage.clientWidth - 8) left = pin.offsetLeft - width - gap;
+			if (left < 8) left = 8;
+			if (top + height > stage.clientHeight - 8) top = stage.clientHeight - height - 8;
+			if (top < 8) top = 8;
+			if (stageBox.width < width + 16) left = Math.max(8, (stage.clientWidth - width) / 2);
+			panel.style.left = `${left}px`;
+			panel.style.top = `${top}px`;
+		}
+
+		let closeTimer = 0;
+
+		function cancelClose() {
+			window.clearTimeout(closeTimer);
+			closeTimer = 0;
+		}
+
+		function scheduleClose() {
+			cancelClose();
+			closeTimer = window.setTimeout(() => close(), 120);
+		}
+
+		function open(pin: HTMLButtonElement) {
+			if (!panel || !title || !list) return;
+			if (!desktopQuery.matches) return;
+			cancelClose();
+			if (active === pin) {
+				place(pin);
+				return;
+			}
+			if (active) {
+				active.classList.remove('is-active');
+				active.setAttribute('aria-expanded', 'false');
+			}
+			active = pin;
+			pin.classList.add('is-active');
+			pin.setAttribute('aria-expanded', 'true');
+			title.textContent = pin.dataset.title || '';
+			const places = placesOf(pin);
+			list.replaceChildren(
+				...places.map((place) => {
+					const item = document.createElement('li');
+					item.textContent = place;
+					return item;
+				}),
+			);
+			list.classList.toggle('is-single', places.length < 2);
+			list.style.setProperty('--rows', String(Math.max(1, Math.ceil(places.length / 2))));
+			panel.hidden = false;
+			place(pin);
+		}
+
+		pins.forEach((pin) => {
+			pin.addEventListener('mouseenter', () => open(pin));
+			pin.addEventListener('mouseleave', () => scheduleClose());
+			pin.addEventListener('focus', () => open(pin));
+			pin.addEventListener('blur', () => scheduleClose());
+			pin.addEventListener('click', (event) => {
+				event.preventDefault();
+			});
+		});
+
+		panel.addEventListener('mouseenter', () => cancelClose());
+		panel.addEventListener('mouseleave', () => scheduleClose());
+
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') close();
+		});
+
+		desktopQuery.addEventListener('change', () => {
+			if (!desktopQuery.matches) close();
+			else if (active) place(active);
+		});
+
+		window.addEventListener('resize', () => {
+			if (active) place(active);
+		});
+	});
+</script>

@@ -1,0 +1,196 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.contact-form {
+	box-sizing: border-box;
+	width: 100%;
+	@include layout-box-vars;
+	background: var(--box-bg, #{$color-white});
+	color: $color-gray-dark;
+	font-family: $font-family;
+	font-stretch: semi-condensed;
+	font-weight: $font-weight;
+	margin-top: var(--box-mt, 0);
+	margin-bottom: var(--box-mb, 0);
+	padding: var(--box-pt, 0) var(--box-pr, 0) var(--box-pb, 0) var(--box-pl, 0);
+
+	@media (max-width: 1024px) {
+		margin-top: var(--box-mt-t, var(--box-mt, 0));
+		margin-bottom: var(--box-mb-t, var(--box-mb, 0));
+		padding: var(--box-pt-t, var(--box-pt, 0)) var(--box-pr-t, var(--box-pr, 0))
+			var(--box-pb-t, var(--box-pb, 0)) var(--box-pl-t, var(--box-pl, 0));
+	}
+
+	@media (max-width: 767px) {
+		margin-top: var(--box-mt-m, var(--box-mt-t, var(--box-mt, 0)));
+		margin-bottom: var(--box-mb-m, var(--box-mb-t, var(--box-mb, 0)));
+		padding: var(--box-pt-m, var(--box-pt-t, var(--box-pt, 0))) var(--box-pr-m, var(--box-pr-t, var(--box-pr, 0)))
+			var(--box-pb-m, var(--box-pb-t, var(--box-pb, 0))) var(--box-pl-m, var(--box-pl-t, var(--box-pl, 0)));
+	}
+
+	&__inner {
+		box-sizing: border-box;
+		width: min(1360px, calc(100% - 80px));
+		margin-right: auto;
+		margin-left: auto;
+
+		@media (max-width: 767px) {
+			width: calc(100% - 48px);
+		}
+	}
+
+	&__form {
+		width: min(768px, 100%);
+	}
+
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 22px;
+		row-gap: 20px;
+
+		@media (max-width: 767px) {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	&__field.is-full {
+		grid-column: 1 / -1;
+	}
+
+	&__label {
+		display: block;
+		margin: 0 0 4px;
+		color: $color-gray-dark;
+		font-size: 14px;
+		font-weight: $font-weight;
+		line-height: 24px;
+	}
+
+	&__control {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		height: 48px;
+		padding: 0 19px;
+		border: 1px solid transparent;
+		border-radius: 4px;
+		background: $color-gray-25;
+		color: $color-gray-dark;
+		font-family: inherit;
+		font-size: 16px;
+		font-stretch: inherit;
+		font-weight: $font-weight;
+		line-height: 48px;
+		appearance: none;
+
+		&::placeholder {
+			color: $color-gray-dark;
+			opacity: 1;
+		}
+
+		&:focus {
+			border-color: $color-teal;
+			outline: none;
+		}
+
+		&.is-area {
+			height: 130px;
+			padding: 18px 19px;
+			line-height: 24px;
+			resize: vertical;
+		}
+	}
+
+	&__select {
+		position: relative;
+
+		.contact-form__control {
+			padding-right: 40px;
+			color: $color-gray-dark;
+		}
+	}
+
+	&__chevron {
+		position: absolute;
+		top: 50%;
+		right: 16px;
+		display: block;
+		pointer-events: none;
+		transform: translateY(-50%) rotate(180deg);
+	}
+
+	&__trap {
+		@include sr-only;
+	}
+
+	&__submit {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 120px;
+		height: 44px;
+		margin-top: 28px;
+		padding: 0;
+		border: 0;
+		border-radius: 100px;
+		background: $color-teal;
+		color: $color-dark;
+		font-family: inherit;
+		font-size: 12px;
+		font-stretch: inherit;
+		font-weight: $font-weight;
+		line-height: 1;
+		text-transform: uppercase;
+		cursor: pointer;
+		@include focus-ring($color-dark, 3px);
+
+		&:disabled {
+			opacity: 0.7;
+			cursor: wait;
+		}
+	}
+
+	&__privacy {
+		margin: 20px 0 0;
+		color: $color-gray-dark;
+		font-size: 12px;
+		font-weight: $font-weight;
+		line-height: 16px;
+		text-align: right;
+
+		a {
+			color: inherit;
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+
+			@include focus-ring($color-teal, 2px);
+		}
+
+		@media (max-width: 767px) {
+			text-align: left;
+		}
+	}
+
+	&__status {
+		margin: 16px 0 0;
+		font-size: 14px;
+		line-height: 20px;
+
+		&.is-success {
+			color: $color-teal;
+		}
+
+		&.is-error {
+			color: #b42318;
+		}
+	}
+
+	&__form.is-submitted &__control:invalid {
+		border-color: #b42318;
+	}
+}

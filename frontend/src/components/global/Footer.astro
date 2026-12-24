@@ -1,0 +1,114 @@
+---
+import arrow from '../../assets/footer/arrow.svg';
+import line from '../../assets/footer/line.svg';
+import logo from '../../assets/footer/logo.svg';
+import social from '../../assets/footer/social.svg';
+import {phoneHref, type FooterContent} from '../../utils/site';
+
+interface Props {
+	footer: FooterContent;
+}
+
+const {footer} = Astro.props;
+const logoImage = {url: logo.src, alt: footer.logo?.alt || 'MIC'};
+const socials = [
+	{key: 'linkedin', label: 'LinkedIn', href: footer.social.linkedin},
+	{key: 'x', label: 'X', href: footer.social.x},
+	{key: 'facebook', label: 'Facebook', href: footer.social.facebook},
+	{key: 'instagram', label: 'Instagram', href: footer.social.instagram},
+];
+---
+
+<footer class="footer">
+	<div class="footer__frame">
+	<img class="rule rule-top" src={line.src} width="1360" height="1" alt="" />
+	<section class="newsletter" aria-label="Newsletter">
+		<h2>{footer.newsletter.heading}</h2>
+		<form action="/newsletter" method="get">
+			<label for="footer-email">{footer.newsletter.prompt}</label>
+			<div class="field">
+				<input
+					id="footer-email"
+					type="email"
+					name="email"
+					placeholder={footer.newsletter.placeholder}
+					autocomplete="email"
+					required
+				/>
+				<button type="submit" aria-label="Subscribe">
+					<img src={arrow.src} width="13" height="11.5" alt="" />
+				</button>
+			</div>
+		</form>
+	</section>
+
+	<div class="base">
+		<img class="rule rule-mid" src={line.src} width="1360" height="1" alt="" />
+		<div class="main">
+			<a class="logo" href="/">
+				<img src={logoImage.url} width="156" height="65" alt={logoImage.alt} />
+			</a>
+			{
+				footer.columns.map((column) => (
+					<nav aria-label={column.title}>
+						<h2>{column.title}</h2>
+						<ul>
+							{column.links.map((link) => (
+								<li>
+									<a href={link.href} class:list={{highlight: link.highlight}}>
+										{link.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				))
+			}
+			<div class="contact">
+				<h2>Contact</h2>
+				<p>
+					<a href={`mailto:${footer.contact.email}`}>{footer.contact.email}</a>
+					<br />
+					<a href={phoneHref(footer.contact.phone)}>{footer.contact.phone}</a>
+				</p>
+				<p class="address">{footer.contact.address}</p>
+			</div>
+			<div class="aside">
+				{
+					footer.meeting && (
+						<a class="meeting" href={footer.meeting.href}>
+							{footer.meeting.label}
+						</a>
+					)
+				}
+				<p class="follow">Follow us</p>
+				<div class="social">
+					<img src={social.src} width="198" height="23" alt="" />
+					{
+						socials.map((item) =>
+							item.href ? (
+								<a class={item.key} href={item.href} aria-label={item.label} target="_blank" rel="noreferrer" />
+							) : (
+								<span class={item.key} aria-hidden="true" />
+							),
+						)
+					}
+				</div>
+			</div>
+		</div>
+		<img class="rule" src={line.src} width="1360" height="1" alt="" />
+		<div class="legal">
+			<p>{footer.copyright}</p>
+			<ul>
+				{
+					footer.legal.map((link) => (
+						<li>
+							<a href={link.href}>{link.label}</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+	</div>
+</footer>

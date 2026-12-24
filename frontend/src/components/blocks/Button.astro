@@ -1,0 +1,33 @@
+---
+import {buttonStyleAttribute, type ButtonBlock} from '../../utils/content';
+
+interface Props {
+	block: ButtonBlock;
+	embedded?: boolean;
+}
+
+const {block, embedded = false} = Astro.props;
+const variantClass = {
+	colorFill: 'is-color-fill',
+	altColorFill: 'is-alt-color-fill',
+	outline: 'is-outline',
+	altOutline: 'is-alt-outline',
+}[block.variant];
+---
+
+<div
+	class:list={[embedded ? 'is-embedded' : 'content-block', 'block-button-row', variantClass]}
+	style={buttonStyleAttribute(block) || undefined}
+>
+	<a
+		class="block-button"
+		href={block.href}
+		target={block.openInNewTab ? '_blank' : undefined}
+		rel={block.openInNewTab ? 'noreferrer noopener' : undefined}
+	>
+		<span class="block-button__text" data-label={block.label} aria-hidden="true">
+			<span>{block.label}</span>
+		</span>
+		<span class="block-button__label">{block.label}</span>
+	</a>
+</div>

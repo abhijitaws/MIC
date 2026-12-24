@@ -1,0 +1,62 @@
+---
+import arrow from '../../assets/product-list/arrow.svg';
+import {
+	layoutStyleAttribute,
+	visibilityClass,
+	type ProductListBlock,
+	type ProductListItem,
+} from '../../utils/content';
+
+interface Props {
+	block: ProductListBlock;
+}
+
+const {block} = Astro.props;
+
+const sampleTitles = [
+	'Integrated Circuits',
+	'Sensors',
+	'Interconnects',
+	'Embedded Systems',
+];
+
+const sample: ProductListItem[] = sampleTitles.flatMap((title, index) =>
+	[0, 1, 2].map((column) => ({
+		key: `sample-${index}-${column}`,
+		title,
+	})),
+);
+
+const items = block.items.length ? block.items : sample;
+---
+
+<section
+	class:list={['product-list', visibilityClass(block)]}
+	style={layoutStyleAttribute(block)}
+	aria-label={block.heading}
+>
+	<div class="product-list__inner">
+		<div class="product-list__intro">
+			{
+				block.eyebrow && (
+					<p class="product-list__eyebrow">
+						<span class="product-list__mark" aria-hidden="true" />
+						{block.eyebrow}
+					</p>
+				)
+			}
+			<h2 class="product-list__heading">{block.heading}</h2>
+		</div>
+		<ul class="product-list__items">
+			{
+				items.map((item) => (
+					<li class="product-list__item">
+						<span class="product-list__mark" aria-hidden="true" />
+						<span class="product-list__label">{item.title}</span>
+						<img class="product-list__arrow" src={arrow.src} alt="" />
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>

@@ -1,0 +1,34 @@
+.block-maximum-width {
+	width: 100%;
+
+	&__inner {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: var(--max-width, 992px);
+
+		@media (max-width: 1024px) {
+			max-width: 100%;
+		}
+	}
+
+	&.is-start &__inner {
+		margin-right: auto;
+		margin-left: 0;
+	}
+
+	&.is-center &__inner {
+		margin-right: auto;
+		margin-left: auto;
+	}
+
+	&.is-end &__inner {
+		margin-right: 0;
+		margin-left: auto;
+	}
+
+	.content-block {
+		width: 100%;
+		margin-right: 0;
+		margin-left: 0;
+	}
+}

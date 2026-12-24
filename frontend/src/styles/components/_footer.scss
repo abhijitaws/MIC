@@ -1,0 +1,361 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.footer {
+	margin-top: auto;
+	color: $color-white;
+	background: $color-dark;
+
+	&__frame {
+		box-sizing: border-box;
+		width: 1440px;
+		max-width: 100%;
+		margin-right: auto;
+		margin-left: auto;
+	}
+	font-family: $font-family;
+	font-stretch: semi-condensed;
+	font-weight: $font-weight;
+
+	h2,
+	p {
+		margin: 0;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+		@include focus-ring;
+	}
+
+	.rule {
+		display: block;
+		width: calc(100% - 80px);
+		height: 1px;
+		margin-right: 40px;
+		margin-left: 40px;
+	}
+
+	.rule-top {
+		margin-top: 1px;
+	}
+
+	.newsletter {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		box-sizing: border-box;
+		min-height: 285px;
+		padding: 94px 114px 0 40px;
+		background: $color-dark;
+
+		h2 {
+			max-width: 447px;
+			color: $color-white;
+			font-size: 44px;
+			font-weight: $font-weight;
+			line-height: 44px;
+			white-space: pre-line;
+		}
+
+		form {
+			flex: none;
+			width: 694px;
+			margin-top: 4px;
+		}
+
+		label {
+			display: block;
+			margin-bottom: 12px;
+			color: $color-white;
+			font-size: 16px;
+			line-height: 16px;
+		}
+
+		.field {
+			display: flex;
+			align-items: stretch;
+			box-sizing: border-box;
+			height: 48px;
+			overflow: hidden;
+			padding: 0;
+			border-radius: 4px;
+			background: $color-white;
+			backdrop-filter: blur(15px);
+
+			&:focus-within {
+				outline: 2px solid $color-teal;
+				outline-offset: 2px;
+			}
+		}
+
+		input {
+			flex: 1;
+			min-width: 0;
+			padding: 0 16px;
+			border: 0;
+			background: transparent;
+			color: $color-dark;
+			font: inherit;
+			font-size: 16px;
+			line-height: 24px;
+
+			&::placeholder {
+				color: $color-search-text;
+				opacity: 1;
+			}
+
+			&:focus {
+				outline: none;
+			}
+		}
+
+		button {
+			display: flex;
+			flex: none;
+			align-items: center;
+			justify-content: center;
+			width: 48px;
+			height: 48px;
+			padding: 0;
+			border: 0;
+			border-radius: 0 4px 4px 0;
+			background: $color-teal;
+			cursor: pointer;
+			@include focus-ring($color-dark, 4px);
+		}
+	}
+
+	.base {
+		padding: 0 40px 20px;
+	}
+
+	.rule-mid {
+		width: 100%;
+		margin: 0 0 73px;
+	}
+
+	.main {
+		display: grid;
+		grid-template-columns: 396px 202px 193px minmax(160px, 1fr) 198px;
+		align-items: start;
+	}
+
+	.logo {
+		display: block;
+		line-height: 0;
+
+		img {
+			display: block;
+		}
+	}
+
+	nav,
+	.contact {
+		h2 {
+			margin-bottom: 0;
+			font-size: 12px;
+			font-weight: $font-weight;
+			line-height: 32px;
+			text-transform: uppercase;
+		}
+
+		ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		a {
+			font-size: 16px;
+			line-height: 32px;
+
+			&:hover,
+			&.highlight {
+				color: $color-teal;
+			}
+		}
+	}
+
+	.contact {
+		p {
+			font-size: 16px;
+			line-height: 26px;
+		}
+
+		.address {
+			margin-top: 16px;
+			white-space: pre-line;
+		}
+	}
+
+	.meeting {
+		display: flex;
+		margin-top: -4px;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 198px;
+		height: 44px;
+		border: 1px solid $color-teal;
+		border-radius: 100px;
+		font-size: 12px;
+		line-height: 1;
+		text-transform: uppercase;
+		@include focus-ring($color-white, 3px);
+	}
+
+	.follow {
+		margin: 52px 0 18px;
+		font-size: 16px;
+		line-height: 16px;
+	}
+
+	.social {
+		position: relative;
+		width: 198px;
+		height: 23px;
+
+		img {
+			display: block;
+		}
+
+		a,
+		span {
+			position: absolute;
+			top: 0;
+			height: 23px;
+		}
+
+		.linkedin {
+			left: 0;
+			width: 23px;
+		}
+
+		.x {
+			left: 59px;
+			width: 21px;
+		}
+
+		.facebook {
+			left: 116px;
+			width: 23px;
+		}
+
+		.instagram {
+			left: 175px;
+			width: 23px;
+		}
+	}
+
+	.base > .rule:not(.rule-mid) {
+		margin-top: 126px;
+		margin-right: 0;
+		margin-left: 0;
+		width: 100%;
+	}
+
+	.legal {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 23px;
+		font-size: 12px;
+		line-height: 16px;
+
+		ul {
+			display: flex;
+			gap: 32px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+	}
+
+	@media (max-width: 1200px) {
+		.newsletter {
+			gap: 32px;
+			padding-right: 40px;
+
+			form {
+				width: min(694px, 52%);
+			}
+		}
+
+		.main {
+			grid-template-columns: 220px 1fr 1fr minmax(160px, 1.2fr) 198px;
+		}
+	}
+
+	@media (max-width: 1024px) {
+		.rule,
+		.base > .rule {
+			width: calc(100% - 48px);
+			margin-right: 24px;
+			margin-left: 24px;
+		}
+
+		.newsletter {
+			flex-direction: column;
+			min-height: 0;
+			padding: 48px 24px 40px;
+
+			h2 {
+				font-size: 36px;
+				line-height: 40px;
+			}
+
+			form {
+				width: 100%;
+				margin-top: 0;
+			}
+		}
+
+		.base {
+			padding: 0 24px 24px;
+		}
+
+		.rule-mid {
+			width: 100%;
+			margin: 0 0 40px;
+		}
+
+		.main {
+			grid-template-columns: 1fr 1fr;
+			gap: 32px 24px;
+		}
+
+		.aside {
+			grid-column: 1 / -1;
+		}
+
+		.meeting {
+			margin-top: 0;
+		}
+
+		.follow {
+			margin-top: 32px;
+		}
+
+		.base > .rule:not(.rule-mid) {
+			margin-top: 40px;
+		}
+
+		.legal {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 12px;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.main {
+			grid-template-columns: 1fr;
+		}
+
+		.legal ul {
+			flex-wrap: wrap;
+			gap: 12px 20px;
+		}
+	}
+}

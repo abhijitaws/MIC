@@ -1,0 +1,27 @@
+---
+import {
+	maximumWidthStyleAttribute,
+	visibilityClass,
+	type MaximumWidthBlock,
+} from '../../utils/content';
+import ContentBlocks from './ContentBlocks.astro';
+
+interface Props {
+	block: MaximumWidthBlock;
+}
+
+const {block} = Astro.props;
+---
+
+<div
+	class:list={[
+		'block-maximum-width',
+		`is-${block.horizontalAlign}`,
+		visibilityClass(block),
+	]}
+	style={maximumWidthStyleAttribute(block)}
+>
+	<div class="block-maximum-width__inner">
+		<ContentBlocks blocks={block.blocks} />
+	</div>
+</div>

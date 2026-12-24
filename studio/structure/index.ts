@@ -1,0 +1,51 @@
+import {DocumentIcon} from '@sanity/icons/Document'
+import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
+import {HomeIcon} from '@sanity/icons/Home'
+import {ImageIcon} from '@sanity/icons/Image'
+import type {StructureResolver} from 'sanity/structure'
+
+const SINGLETONS = ['header', 'navigation', 'footer', 'headerScript', 'footerScript', 'page']
+
+export const structure: StructureResolver = (S) => {
+  const documents = S.documentTypeListItems().filter(
+    (listItem) => !SINGLETONS.includes(listItem.getId() as string),
+  )
+
+  return S.list()
+    .title('Content')
+    .items([
+      S.listItem().singleton('home').icon(HomeIcon),
+      S.divider(),
+      S.listItem()
+        .title('Global')
+        .id('global')
+        .icon(EarthGlobeIcon)
+        .child(
+          S.list()
+            .title('Global')
+            .items([
+              S.listItem()
+                .title('Header')
+                .id('header-group')
+                .icon(ImageIcon)
+                .child(
+                  S.list()
+                    .title('Header')
+                    .items([
+                      S.listItem().singleton('header'),
+                      S.listItem().singleton('navigation'),
+                    ]),
+                ),
+              S.listItem().singleton('footer'),
+              S.listItem().singleton('headerScript'),
+              S.listItem().singleton('footerScript'),
+            ]),
+        ),
+      S.divider(),
+      S.listItem()
+        .title('Pages')
+        .icon(DocumentIcon)
+        .child(S.documentTypeList('page').title('Pages').filter('_type == "page" && _id != "home"')),
+      ...(documents.length > 0 ? [S.divider(), ...documents] : []),
+    ])
+}

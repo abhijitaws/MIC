@@ -1,0 +1,190 @@
+---
+import chevron from '../../assets/contact-form/chevron.svg';
+import {
+	layoutStyleAttribute,
+	visibilityClass,
+	type ContactFormBlock,
+	type ContactFormField,
+} from '../../utils/content';
+
+interface Props {
+	block: ContactFormBlock;
+}
+
+const {block} = Astro.props;
+const formId = `contact-form-${block._key}`;
+
+const fields: {
+	name: string;
+	type: string;
+	autocomplete: string;
+	field: ContactFormField;
+	span?: 'full';
+}[] = [
+	{name: 'firstName', type: 'text', autocomplete: 'given-name', field: block.firstName},
+	{name: 'lastName', type: 'text', autocomplete: 'family-name', field: block.lastName},
+	{name: 'email', type: 'email', autocomplete: 'email', field: block.email},
+	{name: 'phone', type: 'tel', autocomplete: 'tel', field: block.phone},
+	{name: 'company', type: 'text', autocomplete: 'organization', field: block.company},
+];
+---
+
+<section
+	class:list={['contact-form', visibilityClass(block)]}
+	style={layoutStyleAttribute(block)}
+	aria-label="Contact form"
+>
+	<div class="contact-form__inner">
+		<form
+			class="contact-form__form"
+			id={formId}
+			method="post"
+			action={block.submitUrl || undefined}
+			novalidate
+			data-contact-form
+			data-success={block.successMessage}
+			data-error={block.errorMessage}
+		>
+			<div class="contact-form__grid">
+				{
+					fields.map((item) => (
+						<div class="contact-form__field">
+							<label class="contact-form__label" for={`${formId}-${item.name}`}>
+								{item.field.label} *
+							</label>
+							<input
+								class="contact-form__control"
+								id={`${formId}-${item.name}`}
+								name={item.name}
+								type={item.type}
+								placeholder={item.field.placeholder}
+								autocomplete={item.autocomplete}
+								required
+							/>
+						</div>
+					))
+				}
+				<div class="contact-form__field">
+					<label class="contact-form__label" for={`${formId}-region`}>
+						{block.region.label} *
+					</label>
+					<div class="contact-form__select">
+						<select
+							class="contact-form__control"
+							id={`${formId}-region`}
+							name="region"
+							required
+						>
+							<option value="" disabled selected>{block.region.placeholder}</option>
+							{block.regions.map((region) => <option value={region}>{region}</option>)}
+						</select>
+						<img
+							class="contact-form__chevron"
+							src={chevron.src}
+							width="9.26236"
+							height="5.13118"
+							alt=""
+						/>
+					</div>
+				</div>
+				<div class="contact-form__field is-full">
+					<label class="contact-form__label" for={`${formId}-message`}>
+						{block.message.label} *
+					</label>
+					<textarea
+						class="contact-form__control is-area"
+						id={`${formId}-message`}
+						name="message"
+						placeholder={block.message.placeholder}
+						rows="4"
+						required
+					/>
+				</div>
+			</div>
+			<div class="contact-form__trap" aria-hidden="true">
+				<label for={`${formId}-website`}>Website</label>
+				<input
+					id={`${formId}-website`}
+					type="text"
+					name="website"
+					tabindex="-1"
+					autocomplete="off"
+					aria-hidden="true"
+				/>
+			</div>
+			<button class="contact-form__submit" type="submit">{block.submitLabel}</button>
+			{
+				(block.privacyText || block.privacyLabel) && (
+					<p class="contact-form__privacy">
+						{block.privacyText}
+						{block.privacyLabel && (
+							<>
+								{' '}
+								{block.privacyHref ? (
+									<a href={block.privacyHref}>{block.privacyLabel}</a>
+								) : (
+									block.privacyLabel
+								)}
+							</>
+						)}
+					</p>
+				)
+			}
+			<p class="contact-form__status" data-contact-status hidden></p>
+		</form>
+	</div>
+</section>
+
+<script>
+	document.querySelectorAll<HTMLFormElement>('[data-contact-form]').forEach((form) => {
+		const status = form.querySelector<HTMLElement>('[data-contact-status]');
+		const submit = form.querySelector<HTMLButtonElement>('.contact-form__submit');
+		if (!status || !submit) return;
+
+		const show = (message: string, kind: 'success' | 'error') => {
+			status.hidden = false;
+			status.textContent = message;
+			status.classList.toggle('is-success', kind === 'success');
+			status.classList.toggle('is-error', kind === 'error');
+		};
+
+		form.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			status.hidden = true;
+			form.classList.add('is-submitted');
+
+			if (!form.checkValidity()) {
+				form.reportValidity();
+				return;
+			}
+
+			const honey = form.querySelector<HTMLInputElement>('[name="website"]');
+			if (honey?.value) {
+				show(form.dataset.success || '', 'success');
+				form.reset();
+				return;
+			}
+
+			const action = form.getAttribute('action');
+			submit.disabled = true;
+
+			try {
+				if (action) {
+					const response = await fetch(action, {
+						method: 'POST',
+						body: new FormData(form),
+						headers: {Accept: 'application/json'},
+					});
+					if (!response.ok) throw new Error('Request failed');
+				}
+				show(form.dataset.success || '', 'success');
+				form.reset();
+				form.classList.remove('is-submitted');
+			} catch {
+				show(form.dataset.error || '', 'error');
+			} finally {
+				submit.disabled = false;
+			}
+		});
+	});
+</script>

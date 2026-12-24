@@ -1,0 +1,17 @@
+---
+import {buttonsStyleAttribute, type ButtonsBlock} from '../../utils/content';
+import Button from './Button.astro';
+
+interface Props {
+	block: ButtonsBlock;
+}
+
+const {block} = Astro.props;
+---
+
+<div
+	class:list={['content-block', 'block-buttons', block.layout === 'stack' ? 'is-stack' : 'is-row']}
+	style={buttonsStyleAttribute(block)}
+>
+	{block.buttons.map((item) => <Button block={item} embedded />)}
+</div>

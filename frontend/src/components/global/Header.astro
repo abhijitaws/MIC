@@ -1,0 +1,47 @@
+---
+import chevron from '../../assets/header/chevron.svg';
+import fallbackLogo from '../../assets/header/logo.svg';
+import searchIcon from '../../assets/header/search.svg';
+import {phoneHref, type HeaderContent} from '../../utils/site';
+import Navigation from './Navigation.astro';
+import Button from './ui/Button.astro';
+import Logo from './ui/Logo.astro';
+
+interface Props {
+	header: HeaderContent;
+}
+
+const {header} = Astro.props;
+const logo = header.logo ?? {url: fallbackLogo.src, alt: 'MIC'};
+---
+
+<header class="header">
+	<div class="top">
+		<Logo src={logo.url} alt={logo.alt} />
+		<form class="search" action="/search" method="get" role="search">
+			<label class="sr-only" for="site-search">Search by keyword</label>
+			<img src={searchIcon.src} width="14.8106" height="14.8106" alt="" />
+			<input id="site-search" type="search" name="q" placeholder="Search by keyword" />
+		</form>
+		<div class="actions">
+			{
+				header.phone && (
+					<a class="phone" href={phoneHref(header.phone)}>
+						{header.phone}
+					</a>
+				)
+			}
+			{
+				header.callToAction && (
+					<Button href={header.callToAction.href}>{header.callToAction.label}</Button>
+				)
+			}
+			<button class="lang" type="button" aria-label="Language: English">
+				EN
+				<img src={chevron.src} width="7.37921" height="4" alt="" />
+			</button>
+		</div>
+	</div>
+	<div class="rule"></div>
+	<Navigation />
+</header>
