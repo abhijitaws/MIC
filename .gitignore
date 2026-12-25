@@ -8,6 +8,9 @@ dist/
 # Sanity local runtime
 .sanity/
 
+# Wrangler local cache
+.wrangler/
+
 # env and secrets
 .env
 .env.*
