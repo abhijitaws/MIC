@@ -31,17 +31,22 @@ export const page = defineType({
       type: 'slug',
       description: 'The page URL. Contact Us becomes /contact-us.',
       options: {source: 'title', maxLength: 96},
-      hidden: ({document}) => document?._id?.replace(/^drafts\./, '') === 'home',
+      hidden: ({document}) => {
+        const id = document?._id?.replace(/^drafts\./, '')
+        return id === 'home' || id === 'notFound'
+      },
       validation: (rule) =>
         rule.custom(async (slug, context) => {
           const id = context.document?._id?.replace(/^drafts\./, '')
-          if (id === 'home') return true
+          if (id === 'home' || id === 'notFound') return true
           const current = slug?.current
           if (!current) return 'Add a slug so this page has a URL'
           if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(current)) {
             return 'Use lowercase letters, numbers, and hyphens'
           }
-          if (current === 'home' || current === 'sanity-test') return 'This slug is reserved'
+          if (current === 'home' || current === 'sanity-test' || current === '404' || current === 'not-found') {
+            return 'This slug is reserved'
+          }
           const client = context.getClient({apiVersion: '2026-02-01'})
           const existing = await client.fetch<number>(
             `count(*[_type == "page" && slug.current == $slug && !(_id in [$id, "drafts." + $id])])`,

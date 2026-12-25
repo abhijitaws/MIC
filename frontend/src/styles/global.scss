@@ -12,6 +12,7 @@
 @use 'components/section';
 @use 'components/columns';
 @use 'components/maximum-width';
+@use 'components/not-found';
 
 html,
 body {
@@ -26,7 +27,7 @@ body {
 body {
 	display: flex;
 	flex-direction: column;
-	padding-top: 148px;
+	/* padding-top: 148px; */
 }
 
 body:has(.hero) {

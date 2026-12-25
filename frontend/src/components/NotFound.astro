@@ -1,0 +1,49 @@
+---
+import background from '../assets/not-found/background.jpg';
+import type {ContactFormBlock} from '../utils/content';
+import Button from './blocks/Button.astro';
+import ContactForm from './blocks/ContactForm.astro';
+
+interface Props {
+	form?: ContactFormBlock | null;
+}
+
+const {form = null} = Astro.props;
+---
+
+<section class="not-found">
+	<div class="not-found__media">
+		<img src={background.src} alt="" />
+	</div>
+	<div class="not-found__gradient"></div>
+	<div class="not-found__inner">
+		<h1>404 – Sorry, this page doesn’t exist</h1>
+		<div class="block-buttons is-row">
+			<Button
+				embedded
+				block={{
+					_key: 'home',
+					_type: 'button',
+					label: 'Go to Home Page',
+					href: '/',
+					openInNewTab: false,
+					variant: 'colorFill',
+					minWidth: null,
+				}}
+			/>
+			<Button
+				embedded
+				block={{
+					_key: 'contact',
+					_type: 'button',
+					label: 'Contact Us',
+					href: '/contact-us',
+					openInNewTab: false,
+					variant: 'altOutline',
+					minWidth: null,
+				}}
+			/>
+		</div>
+	</div>
+</section>
+{form && <ContactForm block={form} />}

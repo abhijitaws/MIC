@@ -15,6 +15,7 @@ export const structure: StructureResolver = (S) => {
     .title('Content')
     .items([
       S.listItem().singleton('home').icon(HomeIcon),
+      S.listItem().singleton('notFound').title('404').icon(DocumentIcon),
       S.divider(),
       S.listItem()
         .title('Global')
@@ -45,7 +46,11 @@ export const structure: StructureResolver = (S) => {
       S.listItem()
         .title('Pages')
         .icon(DocumentIcon)
-        .child(S.documentTypeList('page').title('Pages').filter('_type == "page" && _id != "home"')),
+        .child(
+          S.documentTypeList('page')
+            .title('Pages')
+            .filter('_type == "page" && !(_id in ["home", "drafts.home", "notFound", "drafts.notFound"])'),
+        ),
       ...(documents.length > 0 ? [S.divider(), ...documents] : []),
     ])
 }

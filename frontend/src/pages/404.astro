@@ -1,0 +1,32 @@
+---
+import NotFound from '../components/NotFound.astro';
+import PageBuilder from '../components/blocks/PageBuilder.astro';
+import Layout from '../layouts/Layout.astro';
+import type {ContactFormBlock, ContentBlock, NestedBlock} from '../utils/content';
+import {getNotFoundPage, getPageBySlug} from '../utils/page';
+
+function findContactForm(blocks: Array<ContentBlock | NestedBlock>): ContactFormBlock | null {
+	for (const block of blocks) {
+		if (block._type === 'contactForm') return block;
+		if (block._type === 'section' || block._type === 'maximumWidth') {
+			const found = findContactForm(block.blocks);
+			if (found) return found;
+		}
+		if (block._type === 'columns') {
+			for (const column of block.columns) {
+				const found = findContactForm(column.blocks);
+				if (found) return found;
+			}
+		}
+	}
+	return null;
+}
+
+const page = await getNotFoundPage();
+const contact = page ? null : await getPageBySlug('contact-us');
+const form = contact ? findContactForm(contact.blocks) : null;
+---
+
+<Layout title={`${page?.title || 'Page not found'} | MIC`}>
+	{page ? <PageBuilder blocks={page.blocks} /> : <NotFound form={form} />}
+</Layout>

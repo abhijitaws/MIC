@@ -53,6 +53,60 @@ const singletons = [
     },
   }),
   defineSingleton({
+    documentId: 'notFound',
+    schemaType: 'page',
+    title: '404',
+    allowNonSingletonDocuments: true,
+    initialValue: {
+      title: 'Page not found',
+      pageBuilder: [
+        {
+          _key: 'banner',
+          _type: 'section',
+          name: '404 banner',
+          width: 'boxed',
+          height: 75,
+          display: 'flex',
+          verticalAlign: 'center',
+          defaultGradient: true,
+          content: [
+            {
+              _key: 'heading',
+              _type: 'heading',
+              text: '404 – Sorry, this page doesn’t exist',
+              level: 'h1',
+              textColor: '#ffffff',
+            },
+            {
+              _key: 'actions',
+              _type: 'buttons',
+              layout: 'row',
+              horizontalAlign: 'start',
+              items: [
+                {
+                  _key: 'home',
+                  _type: 'button',
+                  label: 'Go to Home Page',
+                  href: '/',
+                  openInNewTab: false,
+                  variant: 'colorFill',
+                },
+                {
+                  _key: 'contact',
+                  _type: 'button',
+                  label: 'Contact Us',
+                  href: '/contact-us',
+                  openInNewTab: false,
+                  variant: 'altOutline',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  }),
+  defineSingleton({
     documentId: 'header',
     schemaType: 'header',
     title: 'Header',

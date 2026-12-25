@@ -480,9 +480,16 @@ const HOME_QUERY = defineQuery(`
 `)
 
 const PAGES_QUERY = defineQuery(`
-  *[_type == "page" && _id != "home"]{
+  *[_type == "page" && !(_id in ["home", "notFound"])]{
     title,
     "slug": slug.current,
+    ${pageBuilderProjection}
+  }
+`)
+
+const NOT_FOUND_QUERY = defineQuery(`
+  *[_id == "notFound"][0]{
+    title,
     ${pageBuilderProjection}
   }
 `)
@@ -661,7 +668,9 @@ export type SitePage = {
 function sitePageFrom(page: RawPage): SitePage | null {
   const title = typeof page.title === 'string' ? page.title.trim() : ''
   const slug = pageSlug(title, typeof page.slug === 'string' ? page.slug : '')
-  if (!title || !slug || slug === 'home' || slug === 'sanity-test') return null
+  if (!title || !slug || slug === 'home' || slug === 'sanity-test' || slug === '404' || slug === 'not-found') {
+    return null
+  }
   return {title, slug, blocks: blocksFrom(page.pageBuilder)}
 }
 
@@ -683,4 +692,12 @@ export async function getPages(): Promise<SitePage[]> {
 export async function getPageBySlug(slug: string): Promise<SitePage | null> {
   const pages = await getPages()
   return pages.find((page) => page.slug === slug) ?? null
+}
+
+export async function getNotFoundPage(): Promise<{title: string; blocks: PageBlock[]} | null> {
+  const page = (await sanityClient.fetch(NOT_FOUND_QUERY)) as RawPage | null
+  const title = typeof page?.title === 'string' ? page.title.trim() : ''
+  const blocks = blocksFrom(page?.pageBuilder)
+  if (!title || blocks.length === 0) return null
+  return {title, blocks}
 }
