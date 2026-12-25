@@ -15,7 +15,7 @@ const {header} = Astro.props;
 const logo = header.logo ?? {url: fallbackLogo.src, alt: 'MIC'};
 ---
 
-<header class="header">
+<header class="header" data-header>
 	<div class="top">
 		<Logo src={logo.url} alt={logo.alt} />
 		<form class="search" action="/search" method="get" role="search">
@@ -41,7 +41,46 @@ const logo = header.logo ?? {url: fallbackLogo.src, alt: 'MIC'};
 				<img src={chevron.src} width="7.37921" height="4" alt="" />
 			</button>
 		</div>
+		<button
+			class="toggle"
+			type="button"
+			aria-expanded="false"
+			aria-controls="header-menu"
+			aria-label="Open menu"
+			data-header-toggle
+		>
+			<span></span>
+			<span></span>
+			<span></span>
+		</button>
 	</div>
 	<div class="rule"></div>
-	<Navigation />
+	<div class="drawer" id="header-menu">
+		<Navigation />
+	</div>
 </header>
+
+<script>
+	const header = document.querySelector('[data-header]');
+	const toggle = header?.querySelector('[data-header-toggle]');
+
+	function setOpen(open: boolean) {
+		if (!(header instanceof HTMLElement) || !(toggle instanceof HTMLButtonElement)) return;
+		header.classList.toggle('is-open', open);
+		toggle.setAttribute('aria-expanded', String(open));
+		toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+		document.body.classList.toggle('is-menu-open', open);
+	}
+
+	toggle?.addEventListener('click', () => {
+		setOpen(!header?.classList.contains('is-open'));
+	});
+
+	document.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape') setOpen(false);
+	});
+
+	window.addEventListener('resize', () => {
+		if (window.innerWidth > 1024) setOpen(false);
+	});
+</script>

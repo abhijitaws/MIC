@@ -33,3 +33,7 @@ body {
 body:has(.hero) {
 	padding-top: 0;
 }
+
+body.is-menu-open {
+	overflow: hidden;
+}
