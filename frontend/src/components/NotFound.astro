@@ -1,14 +1,6 @@
 ---
 import background from '../assets/not-found/background.jpg';
-import type {ContactFormBlock} from '../utils/content';
 import Button from './blocks/Button.astro';
-import ContactForm from './blocks/ContactForm.astro';
-
-interface Props {
-	form?: ContactFormBlock | null;
-}
-
-const {form = null} = Astro.props;
 ---
 
 <section class="not-found">
@@ -46,4 +38,3 @@ const {form = null} = Astro.props;
 		</div>
 	</div>
 </section>
-{form && <ContactForm block={form} />}
