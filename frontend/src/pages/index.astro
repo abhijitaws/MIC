@@ -3,9 +3,9 @@ import PageBuilder from '../components/blocks/PageBuilder.astro';
 import Layout from '../layouts/Layout.astro';
 import {getHomePage} from '../utils/page';
 
-const blocks = await getHomePage();
+const {blocks, seo} = await getHomePage();
 ---
 
-<Layout>
+<Layout seo={seo}>
 	<PageBuilder blocks={blocks} />
 </Layout>

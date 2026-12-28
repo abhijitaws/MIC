@@ -473,8 +473,22 @@ const pageBuilderProjection = `
     }
 `
 
+const seoProjection = `
+  seo{
+    title,
+    description,
+    noIndex,
+    image{
+      alt,
+      "url": asset->url
+    }
+  }
+`
+
 const HOME_QUERY = defineQuery(`
   *[_id == "home"][0]{
+    title,
+    ${seoProjection},
     ${pageBuilderProjection}
   }
 `)
@@ -483,6 +497,7 @@ const PAGES_QUERY = defineQuery(`
   *[_type == "page" && !(_id in ["home", "notFound"])]{
     title,
     "slug": slug.current,
+    ${seoProjection},
     ${pageBuilderProjection}
   }
 `)
@@ -490,6 +505,7 @@ const PAGES_QUERY = defineQuery(`
 const NOT_FOUND_QUERY = defineQuery(`
   *[_id == "notFound"][0]{
     title,
+    ${seoProjection},
     ${pageBuilderProjection}
   }
 `)
@@ -653,16 +669,57 @@ export function pageSlug(title: string, slug?: string | null) {
   return source.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
+type RawSeo = {
+  title?: unknown
+  description?: unknown
+  noIndex?: unknown
+  image?: {alt?: unknown; url?: unknown} | null
+}
+
 type RawPage = {
   title?: unknown
   slug?: unknown
+  seo?: RawSeo | null
   pageBuilder?: RawBlock[] | null
+}
+
+export type PageSeo = {
+  title: string
+  description: string
+  imageUrl: string
+  imageAlt: string
+  noIndex: boolean
 }
 
 export type SitePage = {
   title: string
   slug: string
+  seo: PageSeo
   blocks: PageBlock[]
+}
+
+function textValue(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function socialImageUrl(url: string) {
+  if (!url) return ''
+  return `${url}${url.includes('?') ? '&' : '?'}w=1200&h=630&fit=crop&auto=format`
+}
+
+export function seoFrom(
+  page: {title?: unknown; seo?: RawSeo | null} | null | undefined,
+  fallbackTitle: string,
+  noIndex = false,
+): PageSeo {
+  const customTitle = textValue(page?.seo?.title)
+  return {
+    title: customTitle || fallbackTitle,
+    description: textValue(page?.seo?.description),
+    imageUrl: socialImageUrl(textValue(page?.seo?.image?.url)),
+    imageAlt: textValue(page?.seo?.image?.alt),
+    noIndex: noIndex || page?.seo?.noIndex === true,
+  }
 }
 
 function sitePageFrom(page: RawPage): SitePage | null {
@@ -671,14 +728,16 @@ function sitePageFrom(page: RawPage): SitePage | null {
   if (!title || !slug || slug === 'home' || slug === 'sanity-test' || slug === '404' || slug === 'not-found') {
     return null
   }
-  return {title, slug, blocks: blocksFrom(page.pageBuilder)}
+  return {title, slug, seo: seoFrom(page, `${title} | MIC`), blocks: blocksFrom(page.pageBuilder)}
 }
 
-export async function getHomePage(): Promise<PageBlock[]> {
-  const page = (await sanityClient.fetch(HOME_QUERY)) as {pageBuilder?: RawBlock[] | null} | null
+export async function getHomePage(): Promise<{blocks: PageBlock[]; seo: PageSeo}> {
+  const page = (await sanityClient.fetch(HOME_QUERY)) as RawPage | null
   const blocks = blocksFrom(page?.pageBuilder)
-  if (blocks.length > 0) return blocks
-  return [{_key: 'hero', _type: 'hero', autoplaySeconds: 7, slides: fallbackSlides}]
+  return {
+    seo: seoFrom(page, 'MIC'),
+    blocks: blocks.length > 0 ? blocks : [{_key: 'hero', _type: 'hero', autoplaySeconds: 7, slides: fallbackSlides}],
+  }
 }
 
 export async function getPages(): Promise<SitePage[]> {
@@ -694,10 +753,10 @@ export async function getPageBySlug(slug: string): Promise<SitePage | null> {
   return pages.find((page) => page.slug === slug) ?? null
 }
 
-export async function getNotFoundPage(): Promise<{title: string; blocks: PageBlock[]} | null> {
+export async function getNotFoundPage(): Promise<{title: string; seo: PageSeo; blocks: PageBlock[]} | null> {
   const page = (await sanityClient.fetch(NOT_FOUND_QUERY)) as RawPage | null
   const title = typeof page?.title === 'string' ? page.title.trim() : ''
   const blocks = blocksFrom(page?.pageBuilder)
   if (!title || blocks.length === 0) return null
-  return {title, blocks}
+  return {title, seo: seoFrom(page, `${title} | MIC`, true), blocks}
 }

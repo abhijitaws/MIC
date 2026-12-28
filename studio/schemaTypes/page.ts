@@ -20,15 +20,21 @@ export const page = defineType({
   name: 'page',
   type: 'document',
   icon: DocumentIcon,
+  groups: [
+    {name: 'content', title: 'Content', default: true},
+    {name: 'seo', title: 'SEO'},
+  ],
   fields: [
     defineField({
       name: 'title',
       type: 'string',
+      group: 'content',
       validation: (rule) => rule.required(),
     }),
     defineField({
       name: 'slug',
       type: 'slug',
+      group: 'content',
       description: 'The page URL. Contact Us becomes /contact-us.',
       options: {source: 'title', maxLength: 96},
       hidden: ({document}) => {
@@ -59,6 +65,7 @@ export const page = defineType({
       name: 'pageBuilder',
       type: 'array',
       title: 'Page builder',
+      group: 'content',
       of: [
         defineArrayMember({type: hero.name}),
         defineArrayMember({type: heading.name}),
@@ -76,6 +83,13 @@ export const page = defineType({
         defineArrayMember({type: columns.name}),
         defineArrayMember({type: maximumWidth.name}),
       ],
+    }),
+    defineField({
+      name: 'seo',
+      type: 'seo',
+      title: 'SEO',
+      group: 'seo',
+      options: {collapsible: false},
     }),
   ],
   preview: {

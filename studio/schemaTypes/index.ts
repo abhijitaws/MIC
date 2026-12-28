@@ -18,6 +18,7 @@ import {header} from './header'
 import {navChild, navLink, navigation} from './navigation'
 import {page} from './page'
 import {footerScript, headerScript} from './scripts'
+import {seo} from './seo'
 
 export const schemaTypes = [
   header,
@@ -43,5 +44,6 @@ export const schemaTypes = [
   column,
   columns,
   section,
+  seo,
   page,
 ]

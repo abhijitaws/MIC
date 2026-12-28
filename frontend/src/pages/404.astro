@@ -2,11 +2,12 @@
 import NotFound from '../components/NotFound.astro';
 import PageBuilder from '../components/blocks/PageBuilder.astro';
 import Layout from '../layouts/Layout.astro';
-import {getNotFoundPage} from '../utils/page';
+import {getNotFoundPage, seoFrom} from '../utils/page';
 
 const page = await getNotFoundPage();
+const seo = page?.seo ?? seoFrom(null, 'Page not found | MIC', true);
 ---
 
-<Layout title={`${page?.title || 'Page not found'} | MIC`}>
+<Layout seo={seo}>
 	{page ? <PageBuilder blocks={page.blocks} /> : <NotFound />}
 </Layout>
