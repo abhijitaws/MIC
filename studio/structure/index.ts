@@ -2,6 +2,7 @@ import {DocumentIcon} from '@sanity/icons/Document'
 import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
 import {HomeIcon} from '@sanity/icons/Home'
 import {ImageIcon} from '@sanity/icons/Image'
+import {UsersIcon} from '@sanity/icons/Users'
 import type {StructureResolver} from 'sanity/structure'
 
 const SINGLETONS = ['header', 'navigation', 'footer', 'headerScript', 'footerScript', 'page']
@@ -51,6 +52,18 @@ export const structure: StructureResolver = (S) => {
             .title('Pages')
             .filter('_type == "page" && !(_id in ["home", "drafts.home", "notFound", "drafts.notFound"])'),
         ),
-      ...(documents.length > 0 ? [S.divider(), ...documents] : []),
+      S.listItem()
+        .title('Leadership')
+        .icon(UsersIcon)
+        .child(
+          S.documentList()
+            .title('Leadership')
+            .filter('_type in ["leader", "leadership"]')
+            .defaultOrdering([{field: 'order', direction: 'asc'}])
+            .initialValueTemplates([S.initialValueTemplateItem('leader')]),
+        ),
+      ...(documents.filter((item) => item.getId() !== 'leader' && item.getId() !== 'leadership').length > 0
+        ? [S.divider(), ...documents.filter((item) => item.getId() !== 'leader' && item.getId() !== 'leadership')]
+        : []),
     ])
 }

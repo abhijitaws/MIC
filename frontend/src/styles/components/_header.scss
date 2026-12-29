@@ -269,6 +269,46 @@
 		@include sr-only;
 	}
 
+	&.is-light {
+		color: $color-dark;
+
+		.search {
+			background: $color-white;
+		}
+
+		.phone,
+		.lang,
+		.nav a,
+		.nav button {
+			color: $color-dark;
+		}
+
+		.toggle span {
+			background: $color-dark;
+		}
+
+		.button {
+			@include focus-ring($color-dark, 3px);
+		}
+
+		@media (max-width: 1024px) {
+			&.is-open {
+				color: $color-white;
+
+				.phone,
+				.lang,
+				.nav a,
+				.nav button {
+					color: $color-white;
+				}
+
+				.toggle span {
+					background: $color-white;
+				}
+			}
+		}
+	}
+
 	@media (max-width: 1024px) {
 		padding: 0 24px;
 

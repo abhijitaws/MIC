@@ -1,6 +1,7 @@
 ---
 import chevron from '../../assets/header/chevron.svg';
 import fallbackLogo from '../../assets/header/logo.svg';
+import fallbackLogoDark from '../../assets/header/logo-dark.svg';
 import searchIcon from '../../assets/header/search.svg';
 import {phoneHref, type HeaderContent} from '../../utils/site';
 import Navigation from './Navigation.astro';
@@ -9,13 +10,18 @@ import Logo from './ui/Logo.astro';
 
 interface Props {
 	header: HeaderContent;
+	theme?: 'dark' | 'light';
 }
 
-const {header} = Astro.props;
-const logo = header.logo ?? {url: fallbackLogo.src, alt: 'MIC'};
+const {header, theme = 'dark'} = Astro.props;
+const fallback = theme === 'light' ? fallbackLogoDark : fallbackLogo;
+const logo =
+	theme === 'light'
+		? {url: fallbackLogoDark.src, alt: header.logo?.alt || 'MIC'}
+		: (header.logo ?? {url: fallback.src, alt: 'MIC'});
 ---
 
-<header class="header" data-header>
+<header class:list={['header', theme === 'light' && 'is-light']} data-header>
 	<div class="top">
 		<Logo src={logo.url} alt={logo.alt} />
 		<form class="search" action="/search" method="get" role="search">

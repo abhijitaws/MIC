@@ -11,6 +11,7 @@ import {imageBlock} from './blocks/image'
 import {list} from './blocks/list'
 import {featuredProduct} from './blocks/featuredProduct'
 import {interactiveMap} from './blocks/interactiveMap'
+import {leadershipGrid} from './blocks/leadershipGrid'
 import {productList} from './blocks/productList'
 import {logoMarquee} from './blocks/logoMarquee'
 import {maximumWidth} from './blocks/maximumWidth'
@@ -51,7 +52,12 @@ export const page = defineType({
           if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(current)) {
             return 'Use lowercase letters, numbers, and hyphens'
           }
-          if (current === 'home' || current === 'sanity-test' || current === '404' || current === 'not-found') {
+          if (
+            current === 'home' ||
+            current === 'sanity-test' ||
+            current === '404' ||
+            current === 'not-found'
+          ) {
             return 'This slug is reserved'
           }
           const client = context.getClient({apiVersion: '2026-02-01'})
@@ -80,6 +86,7 @@ export const page = defineType({
         defineArrayMember({type: featuredProduct.name}),
         defineArrayMember({type: interactiveMap.name}),
         defineArrayMember({type: productList.name}),
+        defineArrayMember({type: leadershipGrid.name}),
         defineArrayMember({type: contactForm.name}),
         defineArrayMember({type: section.name}),
         defineArrayMember({type: columns.name}),

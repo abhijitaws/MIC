@@ -24,6 +24,7 @@ type LcpNode = {
 	backgroundImage?: {url?: string} | null
 	slides?: {imageUrl?: string}[]
 	products?: {imageUrl?: string}[]
+	leaders?: {imageUrl?: string}[]
 	blocks?: LcpNode[]
 	columns?: {blocks?: LcpNode[]}[]
 }
@@ -104,6 +105,11 @@ function lcpFromNode(node: LcpNode | null | undefined): {url: string; sizes: str
 
 	if (node._type === 'featuredProduct') {
 		const url = firstUrl(node.products?.[0]?.imageUrl)
+		return url ? {url, sizes: CONTENT_IMAGE_SIZES} : null
+	}
+
+	if (node._type === 'leadershipGrid') {
+		const url = firstUrl(node.leaders?.[0]?.imageUrl)
 		return url ? {url, sizes: CONTENT_IMAGE_SIZES} : null
 	}
 

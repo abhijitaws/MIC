@@ -10,9 +10,10 @@ interface Props {
 	title?: string;
 	seo?: PageSeo;
 	lcp?: LcpImage | null;
+	theme?: 'dark' | 'light';
 }
 
-const {title = 'MIC', seo, lcp = null} = Astro.props;
+const {title = 'MIC', seo, lcp = null, theme = 'dark'} = Astro.props;
 const site = await getSite();
 const pageTitle = seo?.title || title;
 const description = seo?.description || '';
@@ -56,9 +57,11 @@ const noIndex = seo?.noIndex === true;
 		{imageUrl && <meta name="twitter:image" content={imageUrl} />}
 		{site.headerScripts && <Fragment set:html={site.headerScripts} />}
 	</head>
-	<body>
-		<Header header={site.header} />
-		<slot />
+	<body class:list={[theme === 'light' && 'is-light']}>
+		<Header header={site.header} theme={theme} />
+		<main>
+			<slot />
+		</main>
 		<Footer footer={site.footer} />
 		{site.footerScripts && <Fragment set:html={site.footerScripts} />}
 	</body>

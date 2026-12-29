@@ -171,6 +171,26 @@ export type ProductListBlock = LayoutBox & {
 	items: ProductListItem[]
 }
 
+export type LeadershipPerson = {
+	key: string
+	name: string
+	role: string
+	slug: string
+	href: string
+	imageUrl: string
+	imageAlt: string
+	bio: string
+}
+
+export type LeadershipGridBlock = LayoutBox & {
+	_key: string
+	_type: 'leadershipGrid'
+	leaders: LeadershipPerson[]
+	columnsDesktop: number
+	columnsTablet: number
+	columnsMobile: number
+}
+
 export type MapButton = {
 	label: string
 	href: string
@@ -305,6 +325,7 @@ export type NestedBlock =
 	| ColumnsBlock
 	| FeaturedProductBlock
 	| ProductListBlock
+	| LeadershipGridBlock
 	| InteractiveMapBlock
 	| ContactFormBlock
 	| MaximumWidthBlock
@@ -528,6 +549,14 @@ const horizontalCss: Record<ColumnJustify, string> = {
 	center: 'center',
 	end: 'flex-end',
 	between: 'space-between',
+}
+
+export function leadershipGridStyleAttribute(block: LeadershipGridBlock) {
+	return layoutStyleAttribute(block, [
+		['--cols', String(block.columnsDesktop)],
+		['--cols-t', String(block.columnsTablet)],
+		['--cols-m', String(block.columnsMobile)],
+	])
 }
 
 export function layoutStyleAttribute(block: LayoutBox, extra: [string, string | null][] = []) {
@@ -899,6 +928,40 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 				text(source.successMessage) ||
 				'Thank you. We received your message and will be in touch shortly.',
 			errorMessage: text(source.errorMessage) || 'Something went wrong. Please try again.',
+			...layoutFrom(source),
+		}
+	}
+
+	if (block._type === 'leadershipGrid') {
+		const leaders = Array.isArray(source.leaders)
+			? source.leaders.flatMap((item) => {
+					const entry = record(item)
+					const name = text(entry.name)
+					const slug = text(entry.slug)
+					const key = text(entry._id) || text(entry._key)
+					if (!key || !name || !slug) return []
+					const photo = record(entry.photo)
+					return [
+						{
+							key,
+							name,
+							role: text(entry.role),
+							slug,
+							href: `/leadership/${slug}`,
+							imageUrl: text(photo.url),
+							imageAlt: text(photo.alt) || name,
+							bio: typeof entry.bio === 'string' ? entry.bio.trim() : '',
+						},
+					]
+				})
+			: []
+		return {
+			_key: block._key,
+			_type: 'leadershipGrid',
+			leaders,
+			columnsDesktop: clamp(source.columnsDesktop, 1, 6, 4),
+			columnsTablet: clamp(source.columnsTablet, 1, 6, 2),
+			columnsMobile: clamp(source.columnsMobile, 1, 6, 1),
 			...layoutFrom(source),
 		}
 	}

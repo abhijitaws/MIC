@@ -9,6 +9,7 @@ import {imageBlock} from './blocks/image'
 import {list} from './blocks/list'
 import {featuredProduct} from './blocks/featuredProduct'
 import {interactiveMap} from './blocks/interactiveMap'
+import {leadershipGrid} from './blocks/leadershipGrid'
 import {productList} from './blocks/productList'
 import {logoMarquee} from './blocks/logoMarquee'
 import {maximumWidth} from './blocks/maximumWidth'
@@ -17,6 +18,8 @@ import {section} from './blocks/section'
 import {footer} from './footer'
 import {header} from './header'
 import {navChild, navLink, navigation} from './navigation'
+import {leader} from './leader'
+import {leadership} from './leadership'
 import {page} from './page'
 import {footerScript, headerScript} from './scripts'
 import {seo} from './seo'
@@ -41,6 +44,7 @@ export const schemaTypes = [
   featuredProduct,
   interactiveMap,
   productList,
+  leadershipGrid,
   contactForm,
   maximumWidth,
   column,
@@ -48,4 +52,6 @@ export const schemaTypes = [
   section,
   seo,
   page,
+  leader,
+  leadership,
 ]

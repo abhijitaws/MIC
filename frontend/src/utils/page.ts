@@ -130,6 +130,47 @@ const leafBlocks = `
   ${contactFormBlock}
 `
 
+const leadershipFields = `
+  _id,
+  name,
+  role,
+  "slug": slug.current,
+  bio,
+  photo{ alt, "url": asset->url }
+`
+
+const leadershipGridBlock = `
+  _type == "leadershipGrid" => {
+    source,
+    orderBy,
+    columnsDesktop,
+    columnsTablet,
+    columnsMobile,
+    backgroundColor,
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    marginTop,
+    marginBottom,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile,
+    "leaders": select(
+      source == "manual" || (!defined(source) && count(leaders) > 0) => leaders[]->{ ${leadershipFields} },
+      orderBy == "nameAsc" => *[_type in ["leader", "leadership"] && defined(slug.current)] | order(name asc) {
+        ${leadershipFields}
+      },
+      orderBy == "nameDesc" => *[_type in ["leader", "leadership"] && defined(slug.current)] | order(name desc) {
+        ${leadershipFields}
+      },
+      *[_type in ["leader", "leadership"] && defined(slug.current)] | order(coalesce(order, 9999) asc, name asc) {
+        ${leadershipFields}
+      }
+    )
+  }
+`
+
 const interactiveMapBlock = `
   _type == "interactiveMap" => {
     eyebrow,
@@ -238,6 +279,7 @@ const columnsBlock = `
         _type,
         ${leafBlocks},
         ${buttonsBlock},
+        ${leadershipGridBlock},
         ${maximumWidthBlock},
         _type == "columns" => {
           name,
@@ -257,6 +299,7 @@ const columnsBlock = `
               _type,
               ${leafBlocks},
               ${buttonsBlock},
+              ${leadershipGridBlock},
               ${maximumWidthBlock}
             }
           }
@@ -362,6 +405,7 @@ const pageBuilderProjection = `
         showOnMobile,
         items[]{ _key, title }
       },
+      ${leadershipGridBlock},
       ${contactFormBlock},
       ${interactiveMapBlock},
       ${columnsBlock},
@@ -463,6 +507,7 @@ const pageBuilderProjection = `
             showOnMobile,
             items[]{ _key, title }
           },
+          ${leadershipGridBlock},
           ${contactFormBlock},
           ${interactiveMapBlock},
           ${columnsBlock},
@@ -755,7 +800,14 @@ export function seoFrom(
 function sitePageFrom(page: RawPage): SitePage | null {
   const title = typeof page.title === 'string' ? page.title.trim() : ''
   const slug = pageSlug(title, typeof page.slug === 'string' ? page.slug : '')
-  if (!title || !slug || slug === 'home' || slug === 'sanity-test' || slug === '404' || slug === 'not-found') {
+  if (
+    !title ||
+    !slug ||
+    slug === 'home' ||
+    slug === 'sanity-test' ||
+    slug === '404' ||
+    slug === 'not-found'
+  ) {
     return null
   }
   return {title, slug, seo: seoFrom(page, `${title} | MIC`), blocks: blocksFrom(page.pageBuilder)}

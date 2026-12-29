@@ -10,6 +10,7 @@ import {imageBlock} from './image'
 import {list} from './list'
 import {featuredProduct} from './featuredProduct'
 import {interactiveMap} from './interactiveMap'
+import {leadershipGrid} from './leadershipGrid'
 import {productList} from './productList'
 import {logoMarquee} from './logoMarquee'
 import {maximumWidth} from './maximumWidth'
@@ -75,6 +76,7 @@ export const section = defineType({
         defineArrayMember({type: featuredProduct.name}),
         defineArrayMember({type: interactiveMap.name}),
         defineArrayMember({type: productList.name}),
+        defineArrayMember({type: leadershipGrid.name}),
         defineArrayMember({type: contactForm.name}),
         defineArrayMember({type: columns.name}),
         defineArrayMember({type: maximumWidth.name}),

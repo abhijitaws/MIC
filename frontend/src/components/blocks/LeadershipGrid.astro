@@ -1,0 +1,79 @@
+---
+import arrowHover from '../../assets/leadership/arrow-hover.svg';
+import arrowInactive from '../../assets/leadership/arrow-inactive.svg';
+import portrait from '../../assets/leadership/portrait.jpg';
+import {
+	leadershipGridStyleAttribute,
+	visibilityClass,
+	type LeadershipGridBlock,
+	type LeadershipPerson,
+} from '../../utils/content';
+import OptimizedImage from '../OptimizedImage.astro';
+
+interface Props {
+	block: LeadershipGridBlock;
+}
+
+const {block} = Astro.props;
+
+const sample: LeadershipPerson[] = Array.from({length: 12}, (_, index) => ({
+	key: `sample-${index}`,
+	name: 'Steve Gabriel',
+	role: 'Chief Executive Officer',
+	slug: 'steve-gabriel',
+	href: '/leadership/steve-gabriel',
+	imageUrl: portrait.src,
+	imageAlt: 'Steve Gabriel',
+	bio: '',
+}));
+
+const leaders = block.leaders.length ? block.leaders : sample;
+---
+
+<section
+	class:list={['leadership-grid', visibilityClass(block)]}
+	style={leadershipGridStyleAttribute(block)}
+	aria-label="Leadership"
+>
+	<ul class="leadership-grid__items">
+		{
+			leaders.map((leader) => (
+				<li class="leadership-grid__item">
+					<a class="leadership-card" href={leader.href}>
+						<div class="leadership-card__media">
+							{leader.imageUrl ? (
+								<OptimizedImage
+									src={leader.imageUrl}
+									alt={leader.imageAlt}
+									sizes="(max-width: 767px) 100vw, (max-width: 1024px) 50vw, 307px"
+								/>
+							) : (
+								<div class="leadership-card__placeholder" aria-hidden="true" />
+							)}
+						</div>
+						<div class="leadership-card__body">
+							<h2 class="leadership-card__name">{leader.name}</h2>
+							{leader.role && <p class="leadership-card__role">{leader.role}</p>}
+							<span class="leadership-card__arrow" aria-hidden="true">
+								<img
+									class="leadership-card__arrow-default"
+									src={arrowInactive.src}
+									width="40"
+									height="40"
+									alt=""
+								/>
+								<img
+									class="leadership-card__arrow-hover"
+									src={arrowHover.src}
+									width="40"
+									height="40"
+									alt=""
+								/>
+							</span>
+						</div>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</section>
