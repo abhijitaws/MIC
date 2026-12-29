@@ -16,6 +16,33 @@ const textStyle = `
   showOnMobile
 `
 
+const imageFields = `
+  alt,
+  caption,
+  "url": asset->url,
+  "width": asset->metadata.dimensions.width,
+  "height": asset->metadata.dimensions.height
+`
+
+const imageBlock = `
+  _type == "imageBlock" => {
+    image{ ${imageFields} },
+    mobileImage{ ${imageFields} },
+    showCaption,
+    isFullWidth,
+    align,
+    href,
+    openInNewTab,
+    maxWidth,
+    marginTop,
+    marginBottom,
+    borderRadius,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile
+  }
+`
+
 const contactFormBlock = `
   _type == "contactForm" => {
     firstName{ label, placeholder },
@@ -99,6 +126,7 @@ const leafBlocks = `
     items[]{ _key, text },
     ${textStyle}
   },
+  ${imageBlock},
   ${contactFormBlock}
 `
 
@@ -283,6 +311,7 @@ const pageBuilderProjection = `
         variant,
         minWidth
       },
+      ${imageBlock},
       _type == "logoMarquee" => {
         backgroundColor,
         backgroundImage{ alt, "url": asset->url },
@@ -383,6 +412,7 @@ const pageBuilderProjection = `
             variant,
             minWidth
           },
+          ${imageBlock},
           _type == "logoMarquee" => {
             backgroundColor,
             backgroundImage{ alt, "url": asset->url },

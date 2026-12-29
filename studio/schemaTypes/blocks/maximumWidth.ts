@@ -4,6 +4,7 @@ import {button} from './button'
 import {buttons} from './buttons'
 import {eyebrow} from './eyebrow'
 import {heading} from './heading'
+import {imageBlock} from './image'
 import {list} from './list'
 import {paragraph} from './paragraph'
 import {styleGroups} from './textStyle'
@@ -58,6 +59,7 @@ export const maximumWidth = defineType({
         defineArrayMember({type: button.name}),
         defineArrayMember({type: buttons.name}),
         defineArrayMember({type: list.name}),
+        defineArrayMember({type: imageBlock.name}),
       ],
     }),
     defineField({

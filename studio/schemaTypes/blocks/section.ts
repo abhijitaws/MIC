@@ -6,6 +6,7 @@ import {contactForm} from './contactForm'
 import {columns} from './columns'
 import {eyebrow} from './eyebrow'
 import {heading} from './heading'
+import {imageBlock} from './image'
 import {list} from './list'
 import {featuredProduct} from './featuredProduct'
 import {interactiveMap} from './interactiveMap'
@@ -69,6 +70,7 @@ export const section = defineType({
         defineArrayMember({type: button.name}),
         defineArrayMember({type: buttons.name}),
         defineArrayMember({type: list.name}),
+        defineArrayMember({type: imageBlock.name}),
         defineArrayMember({type: logoMarquee.name}),
         defineArrayMember({type: featuredProduct.name}),
         defineArrayMember({type: interactiveMap.name}),

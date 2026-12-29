@@ -7,6 +7,7 @@ import {buttons} from './buttons'
 import {contactForm} from './contactForm'
 import {eyebrow} from './eyebrow'
 import {heading} from './heading'
+import {imageBlock} from './image'
 import {list} from './list'
 import {logoMarquee} from './logoMarquee'
 import {paragraph} from './paragraph'
@@ -102,6 +103,7 @@ export const column = defineType({
         defineArrayMember({type: button.name}),
         defineArrayMember({type: buttons.name}),
         defineArrayMember({type: list.name}),
+        defineArrayMember({type: imageBlock.name}),
         defineArrayMember({type: logoMarquee.name}),
         defineArrayMember({type: contactForm.name}),
         defineArrayMember({type: 'columns'}),

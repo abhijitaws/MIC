@@ -1,0 +1,72 @@
+---
+import {imageStyleAttribute, visibilityClass, type ImageBlock} from '../../utils/content';
+
+interface Props {
+	block: ImageBlock;
+}
+
+const {block} = Astro.props;
+const mobile = block.mobileImage;
+const desktopCaption = block.showCaption ? block.image.caption : '';
+const mobileCaption = block.showCaption ? mobile?.caption || '' : '';
+const hasSplitCaption = Boolean(desktopCaption && mobileCaption && desktopCaption !== mobileCaption);
+---
+
+<figure
+	class:list={[
+		'content-block',
+		'block-image',
+		block.isFullWidth ? 'is-full-width' : 'is-natural',
+		`is-align-${block.align}`,
+		visibilityClass(block),
+	]}
+	style={imageStyleAttribute(block)}
+>
+	{
+		block.href ? (
+			<a
+				class="block-image__link"
+				href={block.href}
+				target={block.openInNewTab ? '_blank' : undefined}
+				rel={block.openInNewTab ? 'noopener noreferrer' : undefined}
+			>
+				<picture>
+					{mobile && <source srcset={mobile.url} media="(max-width: 767px)" />}
+					<img
+						src={block.image.url}
+						alt={block.image.alt}
+						width={block.image.width ?? undefined}
+						height={block.image.height ?? undefined}
+						loading="lazy"
+					/>
+				</picture>
+			</a>
+		) : (
+			<picture>
+				{mobile && <source srcset={mobile.url} media="(max-width: 767px)" />}
+				<img
+					src={block.image.url}
+					alt={block.image.alt}
+					width={block.image.width ?? undefined}
+					height={block.image.height ?? undefined}
+					loading="lazy"
+				/>
+			</picture>
+		)
+	}
+	{
+		desktopCaption && (
+			<figcaption class:list={[hasSplitCaption && 'is-desktop-caption']}>{desktopCaption}</figcaption>
+		)
+	}
+	{
+		hasSplitCaption && mobileCaption && (
+			<figcaption class="is-mobile-caption">{mobileCaption}</figcaption>
+		)
+	}
+	{
+		!desktopCaption && mobileCaption && (
+			<figcaption class="is-mobile-caption">{mobileCaption}</figcaption>
+		)
+	}
+</figure>

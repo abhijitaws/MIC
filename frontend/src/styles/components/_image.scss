@@ -1,0 +1,109 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.block-image {
+	max-width: var(--max, none);
+	border-radius: var(--radius, 0);
+	font-size: 0;
+
+	@media (max-width: 1024px) {
+		max-width: var(--max-t, var(--max, none));
+		border-radius: var(--radius-t, var(--radius, 0));
+	}
+
+	@media (max-width: 767px) {
+		max-width: var(--max-m, var(--max-t, var(--max, none)));
+		border-radius: var(--radius-m, var(--radius-t, var(--radius, 0)));
+	}
+
+	> picture,
+	> a {
+		display: inline-block;
+		overflow: hidden;
+		width: 100%;
+		border-radius: inherit;
+		vertical-align: top;
+	}
+
+	> a picture {
+		display: block;
+		overflow: hidden;
+		width: 100%;
+		border-radius: inherit;
+	}
+
+	img,
+	picture {
+		display: inline-block;
+		width: 100%;
+		border-radius: inherit;
+	}
+
+	picture img {
+		display: block;
+		height: auto;
+	}
+
+	&.is-natural {
+		> picture,
+		> a,
+		img,
+		picture {
+			width: auto;
+			max-width: 100%;
+		}
+
+		&.is-align-center {
+			display: block;
+			margin-right: auto;
+			margin-left: auto;
+			text-align: center;
+		}
+
+		&.is-align-right {
+			display: block;
+			margin-left: auto;
+			text-align: right;
+		}
+	}
+
+	> figcaption {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		margin-top: 16px;
+		padding: 0;
+		color: currentColor;
+		font-family: $font-family;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.5;
+
+		&::before {
+			content: '';
+			flex: 0 0 6px;
+			width: 6px;
+			height: 6px;
+			margin-top: 7px;
+			background: $color-teal;
+		}
+	}
+
+	.is-mobile-caption {
+		display: none;
+	}
+
+	@media (max-width: 767px) {
+		.is-desktop-caption {
+			display: none;
+		}
+
+		.is-mobile-caption {
+			display: flex;
+		}
+	}
+}
+
+.block-image__link {
+	@include focus-ring($color-teal, 3px);
+}

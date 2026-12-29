@@ -7,6 +7,7 @@ import {columns} from './blocks/columns'
 import {eyebrow} from './blocks/eyebrow'
 import {heading} from './blocks/heading'
 import {hero} from './blocks/hero'
+import {imageBlock} from './blocks/image'
 import {list} from './blocks/list'
 import {featuredProduct} from './blocks/featuredProduct'
 import {interactiveMap} from './blocks/interactiveMap'
@@ -74,6 +75,7 @@ export const page = defineType({
         defineArrayMember({type: button.name}),
         defineArrayMember({type: buttons.name}),
         defineArrayMember({type: list.name}),
+        defineArrayMember({type: imageBlock.name}),
         defineArrayMember({type: logoMarquee.name}),
         defineArrayMember({type: featuredProduct.name}),
         defineArrayMember({type: interactiveMap.name}),

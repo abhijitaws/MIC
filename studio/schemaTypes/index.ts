@@ -5,6 +5,7 @@ import {column, columns} from './blocks/columns'
 import {eyebrow} from './blocks/eyebrow'
 import {heading} from './blocks/heading'
 import {hero} from './blocks/hero'
+import {imageBlock} from './blocks/image'
 import {list} from './blocks/list'
 import {featuredProduct} from './blocks/featuredProduct'
 import {interactiveMap} from './blocks/interactiveMap'
@@ -34,6 +35,7 @@ export const schemaTypes = [
   paragraph,
   button,
   buttons,
+  imageBlock,
   list,
   logoMarquee,
   featuredProduct,

@@ -86,6 +86,44 @@ export type ListBlock = {
 	style: BlockStyle
 }
 
+const imageAligns = ['left', 'center', 'right'] as const
+export type ImageAlign = (typeof imageAligns)[number]
+
+export type ImageAsset = {
+	url: string
+	alt: string
+	caption: string
+	width: number | null
+	height: number | null
+}
+
+export type Radius = {
+	all: number | null
+	topLeft: number | null
+	topRight: number | null
+	bottomRight: number | null
+	bottomLeft: number | null
+}
+
+export type ImageBlock = {
+	_key: string
+	_type: 'imageBlock'
+	image: ImageAsset
+	mobileImage: ImageAsset | null
+	showCaption: boolean
+	isFullWidth: boolean
+	align: ImageAlign
+	href: string
+	openInNewTab: boolean
+	maxWidth: Space
+	marginTop: Space
+	marginBottom: Space
+	borderRadius: {desktop: Radius; tablet: Radius; mobile: Radius}
+	showOnDesktop: boolean
+	showOnTablet: boolean
+	showOnMobile: boolean
+}
+
 export type LogoItem = {
 	key: string
 	url: string
@@ -182,7 +220,7 @@ export type ContactFormBlock = LayoutBox & {
 	errorMessage: string
 }
 
-export type LeafBlock = HeadingBlock | ParagraphBlock | EyebrowBlock | ButtonBlock | ListBlock | LogoMarqueeBlock
+export type LeafBlock = HeadingBlock | ParagraphBlock | EyebrowBlock | ButtonBlock | ListBlock | ImageBlock | LogoMarqueeBlock
 
 export type ColumnAlign = (typeof verticalAligns)[number]
 export type ColumnJustify = (typeof horizontalAligns)[number]
@@ -547,9 +585,97 @@ export function buttonStyleAttribute(block: ButtonBlock) {
 	return block.minWidth === null ? '' : `--btn-min:${block.minWidth}px`
 }
 
+function radiusCss(radius: Radius) {
+	const corners = [radius.topLeft, radius.topRight, radius.bottomRight, radius.bottomLeft]
+	const hasCorner = corners.some((value) => value !== null)
+	if (!hasCorner) return px(radius.all)
+	const fallback = radius.all ?? 0
+	return corners.map((value) => `${value ?? fallback}px`).join(' ')
+}
+
+export function imageStyleAttribute(block: ImageBlock) {
+	const parts: string[] = []
+	const add = (name: string, value: string | null) => {
+		if (value) parts.push(`${name}:${value}`)
+	}
+	const edges = (name: string, box: Space) => {
+		add(name, px(box.desktop))
+		add(`${name}-t`, px(box.tablet))
+		add(`${name}-m`, px(box.mobile))
+	}
+	edges('--mt', block.marginTop)
+	edges('--mb', block.marginBottom)
+	edges('--max', block.maxWidth)
+	add('--radius', radiusCss(block.borderRadius.desktop))
+	add('--radius-t', radiusCss(block.borderRadius.tablet))
+	add('--radius-m', radiusCss(block.borderRadius.mobile))
+	return parts.join(';')
+}
+
 function buttonVariant(value: unknown): ButtonVariant {
 	if (value === 'fill') return 'colorFill'
 	return choice(value, variants) || 'colorFill'
+}
+
+function imageAsset(value: unknown): ImageAsset | null {
+	const source = record(value)
+	const url = text(source.url)
+	if (!url) return null
+	const width = num(source.width)
+	const height = num(source.height)
+	return {
+		url,
+		alt: text(source.alt),
+		caption: text(source.caption),
+		width: width === null ? null : Math.round(width),
+		height: height === null ? null : Math.round(height),
+	}
+}
+
+function radiusValue(value: unknown) {
+	const next = num(value)
+	if (next === null) return null
+	return Math.min(400, Math.max(0, Math.round(next)))
+}
+
+function radiusFrom(value: unknown): Radius {
+	const source = record(value)
+	return {
+		all: radiusValue(source.all),
+		topLeft: radiusValue(source.topLeft),
+		topRight: radiusValue(source.topRight),
+		bottomRight: radiusValue(source.bottomRight),
+		bottomLeft: radiusValue(source.bottomLeft),
+	}
+}
+
+function imageFrom(key: string, source: Record<string, unknown>): ImageBlock | null {
+	const image = imageAsset(source.image)
+	if (!image) return null
+	const href = link(source.href)
+	const radius = record(source.borderRadius)
+	return {
+		_key: key,
+		_type: 'imageBlock',
+		image,
+		mobileImage: imageAsset(source.mobileImage),
+		showCaption: flag(source.showCaption),
+		isFullWidth: source.isFullWidth !== false,
+		align: choice(source.align, imageAligns) || 'left',
+		href,
+		openInNewTab: href ? source.openInNewTab === true : false,
+		maxWidth: space(source.maxWidth),
+		marginTop: space(source.marginTop),
+		marginBottom: space(source.marginBottom),
+		borderRadius: {
+			desktop: radiusFrom(radius.desktop),
+			tablet: radiusFrom(radius.tablet),
+			mobile: radiusFrom(radius.mobile),
+		},
+		showOnDesktop: flag(source.showOnDesktop),
+		showOnTablet: flag(source.showOnTablet),
+		showOnMobile: flag(source.showOnMobile),
+	}
 }
 
 function buttonFrom(value: unknown): ButtonBlock | null {
@@ -671,6 +797,10 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 
 	if (block._type === 'button') {
 		return buttonFrom(block)
+	}
+
+	if (block._type === 'imageBlock') {
+		return imageFrom(block._key, source)
 	}
 
 	if (block._type === 'featuredProduct') {
@@ -844,7 +974,8 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 				item._type === 'paragraph' ||
 				item._type === 'button' ||
 				item._type === 'buttons' ||
-				item._type === 'list',
+				item._type === 'list' ||
+				item._type === 'imageBlock',
 		)
 		if (blocks.length === 0) return null
 		return {
