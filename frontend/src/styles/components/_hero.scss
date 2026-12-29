@@ -12,14 +12,12 @@
 	font-weight: $font-weight;
 
 	.slides,
-	.slick-list,
-	.slick-track,
-	.slick-slide,
-	.slick-slide > div {
+	.swiper-wrapper,
+	.swiper-slide {
 		height: 100%;
 	}
 
-	.slides:not(.slick-initialized) .slide + .slide {
+	.slides:not(.swiper-initialized) .slide + .slide {
 		display: none;
 	}
 
