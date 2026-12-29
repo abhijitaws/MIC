@@ -1,5 +1,7 @@
 ---
 import {imageStyleAttribute, visibilityClass, type ImageBlock} from '../../utils/content';
+import {CONTENT_IMAGE_SIZES, imageSrcSet, optimizeImage} from '../../utils/image';
+import OptimizedImage from '../OptimizedImage.astro';
 
 interface Props {
 	block: ImageBlock;
@@ -10,6 +12,9 @@ const mobile = block.mobileImage;
 const desktopCaption = block.showCaption ? block.image.caption : '';
 const mobileCaption = block.showCaption ? mobile?.caption || '' : '';
 const hasSplitCaption = Boolean(desktopCaption && mobileCaption && desktopCaption !== mobileCaption);
+const priority = block.image.url === Astro.locals.lcpUrl || mobile?.url === Astro.locals.lcpUrl;
+const mobileImage = mobile ? optimizeImage(mobile.url) : null;
+const mobileSrcSet = mobile ? imageSrcSet(mobile.url) : undefined;
 ---
 
 <figure
@@ -31,25 +36,43 @@ const hasSplitCaption = Boolean(desktopCaption && mobileCaption && desktopCaptio
 				rel={block.openInNewTab ? 'noopener noreferrer' : undefined}
 			>
 				<picture>
-					{mobile && <source srcset={mobile.url} media="(max-width: 767px)" />}
-					<img
+					{
+						mobileImage && (
+							<source
+								srcset={mobileSrcSet || mobileImage.src}
+								media="(max-width: 767px)"
+								sizes={CONTENT_IMAGE_SIZES}
+							/>
+						)
+					}
+					<OptimizedImage
 						src={block.image.url}
 						alt={block.image.alt}
-						width={block.image.width ?? undefined}
-						height={block.image.height ?? undefined}
-						loading="lazy"
+						width={block.image.width}
+						height={block.image.height}
+						sizes={CONTENT_IMAGE_SIZES}
+						priority={priority}
 					/>
 				</picture>
 			</a>
 		) : (
 			<picture>
-				{mobile && <source srcset={mobile.url} media="(max-width: 767px)" />}
-				<img
+				{
+					mobileImage && (
+						<source
+							srcset={mobileSrcSet || mobileImage.src}
+							media="(max-width: 767px)"
+							sizes={CONTENT_IMAGE_SIZES}
+						/>
+					)
+				}
+				<OptimizedImage
 					src={block.image.url}
 					alt={block.image.alt}
-					width={block.image.width ?? undefined}
-					height={block.image.height ?? undefined}
-					loading="lazy"
+					width={block.image.width}
+					height={block.image.height}
+					sizes={CONTENT_IMAGE_SIZES}
+					priority={priority}
 				/>
 			</picture>
 		)

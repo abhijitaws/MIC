@@ -6,6 +6,8 @@ import background from '../../assets/hero/background.png';
 import brand from '../../assets/hero/brand.svg';
 import product from '../../assets/hero/product.png';
 import type {HeroBlock, HeroSlide} from '../../utils/page';
+import {CONTENT_IMAGE_SIZES, FULL_BLEED_SIZES} from '../../utils/image';
+import OptimizedImage from '../OptimizedImage.astro';
 
 interface Props {
 	block: HeroBlock;
@@ -28,9 +30,17 @@ function picture(slide: HeroSlide) {
 				block.slides.map((slide, index) => {
 					const image = picture(slide);
 					const featured = slide.featured;
+					const priority = index === 0 && image.url === Astro.locals.lcpUrl;
 					return (
 						<article class="slide swiper-slide">
-							<img class="background" src={image.url} alt={image.alt} />
+							<OptimizedImage
+								class="background"
+								src={image.url}
+								alt={image.alt}
+								sizes={FULL_BLEED_SIZES}
+								priority={priority}
+								lazy={index !== 0}
+							/>
 							<div class="copy">
 								{index === 0 ? <h1>{slide.heading}</h1> : <h2>{slide.heading}</h2>}
 								{slide.text && <p>{slide.text}</p>}
@@ -50,18 +60,21 @@ function picture(slide: HeroSlide) {
 							{featured && (
 								<a class="featured" href={featured.href || undefined}>
 									<span class="photo">
-										<img
+										<OptimizedImage
 											src={featured.imageUrl || product.src}
 											alt={featured.imageAlt || featured.title}
+											sizes={CONTENT_IMAGE_SIZES}
+											lazy={index !== 0}
 										/>
 									</span>
 									<span class="info">
-										<img
+										<OptimizedImage
 											class="brand"
 											src={featured.logoUrl || brand.src}
 											width="101"
 											height="24"
 											alt={featured.logoAlt || 'AMD'}
+											lazy={index !== 0}
 										/>
 										<span class="name">{featured.title}</span>
 									</span>

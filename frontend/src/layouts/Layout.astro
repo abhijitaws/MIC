@@ -2,15 +2,17 @@
 import '../styles/global.scss';
 import Footer from '../components/global/Footer.astro';
 import Header from '../components/global/Header.astro';
+import type {LcpImage} from '../utils/image';
 import type {PageSeo} from '../utils/page';
 import {getSite} from '../utils/site';
 
 interface Props {
 	title?: string;
 	seo?: PageSeo;
+	lcp?: LcpImage | null;
 }
 
-const {title = 'MIC', seo} = Astro.props;
+const {title = 'MIC', seo, lcp = null} = Astro.props;
 const site = await getSite();
 const pageTitle = seo?.title || title;
 const description = seo?.description || '';
@@ -26,6 +28,19 @@ const noIndex = seo?.noIndex === true;
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
+		<link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
+		{
+			lcp && (
+				<link
+					rel="preload"
+					as="image"
+					href={lcp.src}
+					imagesrcset={lcp.srcset}
+					imagesizes={lcp.sizes}
+					fetchpriority="high"
+				/>
+			)
+		}
 		<meta name="generator" content={Astro.generator} />
 		<title>{pageTitle}</title>
 		{description && <meta name="description" content={description} />}

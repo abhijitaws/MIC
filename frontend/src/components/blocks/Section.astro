@@ -1,5 +1,7 @@
 ---
 import {sectionStyleAttribute, visibilityClass, type SectionBlock} from '../../utils/content';
+import {FULL_BLEED_SIZES} from '../../utils/image';
+import OptimizedImage from '../OptimizedImage.astro';
 import ContentBlocks from './ContentBlocks.astro';
 
 interface Props {
@@ -7,6 +9,7 @@ interface Props {
 }
 
 const {block} = Astro.props;
+const priority = Boolean(block.backgroundImage && block.backgroundImage.url === Astro.locals.lcpUrl);
 ---
 
 <section
@@ -25,7 +28,13 @@ const {block} = Astro.props;
 	{
 		block.backgroundImage && (
 			<div class="block-section__media">
-				<img src={block.backgroundImage.url} alt={block.backgroundImage.alt} />
+				<OptimizedImage
+					src={block.backgroundImage.url}
+					alt={block.backgroundImage.alt}
+					sizes={FULL_BLEED_SIZES}
+					priority={priority}
+					lazy={!priority}
+				/>
 			</div>
 		)
 	}

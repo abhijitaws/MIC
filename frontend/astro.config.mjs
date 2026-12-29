@@ -18,4 +18,7 @@ export default defineConfig({
       useCdn: false,
     }),
   ],
+  build: {
+    inlineStylesheets: 'always',
+  },
 });

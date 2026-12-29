@@ -1,0 +1,52 @@
+---
+import {optimizeImage} from '../utils/image';
+
+interface Props {
+	src: string;
+	alt: string;
+	class?: string;
+	width?: number | string | null;
+	height?: number | string | null;
+	sizes?: string;
+	priority?: boolean;
+	lazy?: boolean;
+}
+
+const {
+	src,
+	alt,
+	sizes = '100vw',
+	priority = false,
+	lazy = !priority,
+	width,
+	height,
+	class: className,
+} = Astro.props;
+
+const image = optimizeImage(src, 1920);
+
+function dimension(value: number | string | null | undefined) {
+	if (typeof value === 'number' && Number.isFinite(value)) return value;
+	if (typeof value === 'string' && value.trim()) {
+		const next = Number(value);
+		return Number.isFinite(next) ? next : undefined;
+	}
+	return undefined;
+}
+
+const imgWidth = image.width ?? dimension(width);
+const imgHeight = image.height ?? dimension(height);
+---
+
+<img
+	class={className}
+	src={image.src}
+	srcset={image.srcset}
+	sizes={image.srcset ? sizes : undefined}
+	alt={alt}
+	width={imgWidth}
+	height={imgHeight}
+	loading={priority || !lazy ? 'eager' : 'lazy'}
+	fetchpriority={priority ? 'high' : undefined}
+	decoding={priority ? 'sync' : 'async'}
+/>

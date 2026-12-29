@@ -10,6 +10,8 @@ import {
 	type FeaturedProductBlock,
 	type FeaturedProductItem,
 } from '../../utils/content';
+import {CONTENT_IMAGE_SIZES} from '../../utils/image';
+import OptimizedImage from '../OptimizedImage.astro';
 
 interface Props {
 	block: FeaturedProductBlock;
@@ -87,18 +89,21 @@ const products = block.products.length
 				products.map((product) => (
 					<article class="featured-product__card swiper-slide">
 						<div class="featured-product__media">
-							<img
+							<OptimizedImage
 								src={product.imageUrl || productImage.src}
 								alt={product.imageAlt || product.title}
+								sizes={CONTENT_IMAGE_SIZES}
+								priority={(product.imageUrl || productImage.src) === Astro.locals.lcpUrl}
 							/>
 						</div>
 						<div class="featured-product__body">
-							<img
+							<OptimizedImage
 								class="featured-product__logo"
 								src={product.logoUrl || amdLogo.src}
-								width="152"
-								height="36"
+								width={152}
+								height={36}
 								alt={product.logoAlt || ''}
+								lazy={true}
 							/>
 							<div class="featured-product__copy">
 								<h3>{product.title}</h3>

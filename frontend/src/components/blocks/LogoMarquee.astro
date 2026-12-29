@@ -1,6 +1,8 @@
 ---
 import strip from '../../assets/logo-marquee/logos.png';
 import {layoutStyleAttribute, type LogoMarqueeBlock} from '../../utils/content';
+import {FULL_BLEED_SIZES} from '../../utils/image';
+import OptimizedImage from '../OptimizedImage.astro';
 
 interface Props {
 	block: LogoMarqueeBlock;
@@ -19,7 +21,12 @@ const logos = block.logos.length
 	{
 		block.backgroundImage && (
 			<div class="logo-marquee__media">
-				<img src={block.backgroundImage.url} alt={block.backgroundImage.alt} />
+				<OptimizedImage
+					src={block.backgroundImage.url}
+					alt={block.backgroundImage.alt}
+					sizes={FULL_BLEED_SIZES}
+					priority={block.backgroundImage.url === Astro.locals.lcpUrl}
+				/>
 			</div>
 		)
 	}
@@ -30,12 +37,13 @@ const logos = block.logos.length
 					<ul class="logo-marquee__group" aria-hidden={group === 1 ? 'true' : undefined}>
 						{logos.map((logo) => (
 							<li>
-								<img
-									class:list={[{'is-strip': 'strip' in logo && logo.strip}]}
+								<OptimizedImage
+									class={'strip' in logo && logo.strip ? 'is-strip' : undefined}
 									src={logo.url}
 									alt={group === 0 ? logo.alt : ''}
 									width={'strip' in logo && logo.strip ? 1434 : undefined}
 									height={'strip' in logo && logo.strip ? 71 : 36}
+									sizes="180px"
 								/>
 							</li>
 						))}
