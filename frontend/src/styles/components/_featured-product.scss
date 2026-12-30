@@ -132,7 +132,10 @@
 		overflow: hidden;
 	}
 
+	// Two-class selector so these win over Swiper's `.swiper-slide`,
+	// which is bundled after the global styles in production.
 	.swiper-slide {
+		display: flex;
 		width: min(1066px, calc(100vw - 160px));
 		height: 394px;
 
@@ -143,7 +146,6 @@
 	}
 
 	&__card {
-		display: flex;
 		width: 100%;
 		height: 394px;
 		overflow: hidden;
