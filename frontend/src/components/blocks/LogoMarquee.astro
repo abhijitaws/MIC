@@ -1,4 +1,5 @@
 ---
+import {splitPath, translator} from '../../utils/i18n';
 import strip from '../../assets/logo-marquee/logos.png';
 import {layoutStyleAttribute, type LogoMarqueeBlock} from '../../utils/content';
 import {FULL_BLEED_SIZES} from '../../utils/image';
@@ -9,6 +10,8 @@ interface Props {
 }
 
 const {block} = Astro.props;
+const locale = splitPath(Astro.url.pathname).locale;
+const t = translator(locale);
 const logos = block.logos.length
 	? block.logos
 	: [
@@ -17,7 +20,7 @@ const logos = block.logos.length
 		];
 ---
 
-<section class="logo-marquee" style={layoutStyleAttribute(block)} data-speed={block.speed} aria-label="Manufacturers">
+<section class="logo-marquee" style={layoutStyleAttribute(block)} data-speed={block.speed} aria-label={t('Manufacturers')}>
 	{
 		block.backgroundImage && (
 			<div class="logo-marquee__media">

@@ -1,4 +1,5 @@
 ---
+import {splitPath, translator} from '../../utils/i18n';
 import chevron from '../../assets/contact-form/chevron.svg';
 import {
 	layoutStyleAttribute,
@@ -12,6 +13,8 @@ interface Props {
 }
 
 const {block} = Astro.props;
+const locale = splitPath(Astro.url.pathname).locale;
+const t = translator(locale);
 const formId = `contact-form-${block._key}`;
 
 const fields: {
@@ -32,7 +35,7 @@ const fields: {
 <section
 	class:list={['contact-form', visibilityClass(block)]}
 	style={layoutStyleAttribute(block)}
-	aria-label="Contact form"
+	aria-label={t('Contact form')}
 >
 	<div class="contact-form__inner">
 		<form

@@ -3,7 +3,9 @@ import chevron from '../../assets/header/chevron.svg';
 import fallbackLogo from '../../assets/header/logo.svg';
 import fallbackLogoDark from '../../assets/header/logo-dark.svg';
 import searchIcon from '../../assets/header/search.svg';
+import {DEFAULT_LOCALE, LOCALE_NAMES, LOCALES, localizePath, translator, type Locale} from '../../utils/i18n';
 import {phoneHref, type HeaderContent} from '../../utils/site';
+import type {Alternates} from '../../utils/translations';
 import Navigation from './Navigation.astro';
 import Button from './ui/Button.astro';
 import Logo from './ui/Logo.astro';
@@ -11,9 +13,12 @@ import Logo from './ui/Logo.astro';
 interface Props {
 	header: HeaderContent;
 	theme?: 'dark' | 'light';
+	locale?: Locale;
+	alternates?: Alternates;
 }
 
-const {header, theme = 'dark'} = Astro.props;
+const {header, theme = 'dark', locale = DEFAULT_LOCALE, alternates = {}} = Astro.props;
+const t = translator(locale);
 const fallback = theme === 'light' ? fallbackLogoDark : fallbackLogo;
 const logo =
 	theme === 'light'
@@ -24,10 +29,10 @@ const logo =
 <header class:list={['header', theme === 'light' && 'is-light']} data-header>
 	<div class="top">
 		<Logo src={logo.url} alt={logo.alt} />
-		<form class="search" action="/search" method="get" role="search">
-			<label class="sr-only" for="site-search">Search by keyword</label>
+		<form class="search" action={localizePath('/search', locale)} method="get" role="search">
+			<label class="sr-only" for="site-search">{t('Search by keyword')}</label>
 			<img src={searchIcon.src} width="14.8106" height="14.8106" alt="" />
-			<input id="site-search" type="search" name="q" placeholder="Search by keyword" />
+			<input id="site-search" type="search" name="q" placeholder={t('Search by keyword')} />
 		</form>
 		<div class="actions">
 			{
@@ -42,17 +47,43 @@ const logo =
 					<Button href={header.callToAction.href}>{header.callToAction.label}</Button>
 				)
 			}
-			<button class="lang" type="button" aria-label="Language: English">
-				EN
-				<img src={chevron.src} width="7.37921" height="4" alt="" />
-			</button>
+			<div class="lang-switcher" data-lang-switcher>
+				<button
+					class="lang"
+					type="button"
+					aria-label={`${t('Language')}: ${LOCALE_NAMES[locale]}`}
+					aria-expanded="false"
+					aria-controls="lang-menu"
+				>
+					{locale.toUpperCase()}
+					<img src={chevron.src} width="7.37921" height="4" alt="" />
+				</button>
+				<ul class="lang-menu" id="lang-menu" hidden>
+					{
+						LOCALES.filter((item) => item !== locale).map((item) => (
+							<li>
+								<a
+									href={alternates[item] ?? localizePath('/', item)}
+									hreflang={item}
+									lang={item}
+									title={LOCALE_NAMES[item]}
+								>
+									{item.toUpperCase()}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
 		</div>
 		<button
 			class="toggle"
 			type="button"
 			aria-expanded="false"
 			aria-controls="header-menu"
-			aria-label="Open menu"
+			aria-label={t('Open menu')}
+			data-open-label={t('Open menu')}
+			data-close-label={t('Close menu')}
 			data-header-toggle
 		>
 			<span></span>
@@ -62,7 +93,7 @@ const logo =
 	</div>
 	<div class="rule"></div>
 	<div class="drawer" id="header-menu">
-		<Navigation />
+		<Navigation locale={locale} />
 	</div>
 </header>
 
@@ -74,7 +105,7 @@ const logo =
 		if (!(header instanceof HTMLElement) || !(toggle instanceof HTMLButtonElement)) return;
 		header.classList.toggle('is-open', open);
 		toggle.setAttribute('aria-expanded', String(open));
-		toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+		toggle.setAttribute('aria-label', (open ? toggle.dataset.closeLabel : toggle.dataset.openLabel) ?? '');
 		document.body.classList.toggle('is-menu-open', open);
 	}
 
@@ -91,8 +122,39 @@ const logo =
 		}
 	});
 
+	const switcher = header?.querySelector<HTMLElement>('[data-lang-switcher]');
+	const langButton = switcher?.querySelector('button');
+	const langMenu = switcher?.querySelector<HTMLElement>('.lang-menu');
+
+	function setLangOpen(open: boolean) {
+		if (!switcher || !langButton || !langMenu) return;
+		langMenu.hidden = !open;
+		switcher.classList.toggle('is-open', open);
+		langButton.setAttribute('aria-expanded', String(open));
+	}
+
+	langButton?.addEventListener('click', () => {
+		// Carry the current search or filter over to the other language.
+		langMenu?.querySelectorAll('a').forEach((link) => (link.search = window.location.search));
+		setLangOpen(Boolean(langMenu?.hidden));
+	});
+
+	document.addEventListener('click', (event) => {
+		if (event.target instanceof Node && !switcher?.contains(event.target)) setLangOpen(false);
+	});
+
+	switcher?.addEventListener('focusout', (event) => {
+		if (event.relatedTarget instanceof Node && !switcher.contains(event.relatedTarget)) setLangOpen(false);
+	});
+
 	document.addEventListener('keydown', (event) => {
-		if (event.key === 'Escape') setOpen(false);
+		if (event.key !== 'Escape') return;
+		if (langMenu && !langMenu.hidden) {
+			setLangOpen(false);
+			langButton?.focus();
+			return;
+		}
+		setOpen(false);
 	});
 
 	window.addEventListener('resize', () => {

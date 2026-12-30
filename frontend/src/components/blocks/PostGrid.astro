@@ -1,4 +1,5 @@
 ---
+import {splitPath, translator, clientStrings} from '../../utils/i18n';
 import {
 	postGridStyleAttribute,
 	visibilityClass,
@@ -17,6 +18,8 @@ interface Props {
 }
 
 const {block} = Astro.props;
+const locale = splitPath(Astro.url.pathname).locale;
+const t = translator(locale);
 const featured = block.useSamples ? (block.showFeatured ? sampleFeatured : null) : block.featured;
 const allPosts = block.useSamples ? samplePosts : block.posts;
 const posts = block.showPagination || block.showFilters ? allPosts : allPosts.slice(0, block.postsPerPage);
@@ -38,8 +41,9 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 <section
 	class:list={['post-grid', visibilityClass(block)]}
 	style={postGridStyleAttribute(block)}
-	aria-label={block.heading || 'News'}
+	aria-label={block.heading || t('News')}
 	data-post-grid
+	data-strings={clientStrings(locale, ['Prev', 'Next', 'Page {page}', '{n} post, page {page} of {count}', '{n} posts, page {page} of {count}'])}
 	data-per-page={block.postsPerPage}
 	data-paginate={block.showPagination ? 'true' : 'false'}
 >
@@ -87,7 +91,7 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 			<div class="post-grid__listing" data-post-listing>
 				<div class="post-grid__inner">
 					{categories.length > 0 && (
-						<div class="post-grid__filters" role="group" aria-label="Filter by category">
+						<div class="post-grid__filters" role="group" aria-label={t('Filter by category')}>
 							<button class="post-grid__filter" type="button" aria-pressed="true" data-filter="">
 								{block.allLabel}
 							</button>
@@ -125,13 +129,13 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 							))}
 						</ul>
 					) : (
-						<p class="post-grid__empty">No news posts found.</p>
+						<p class="post-grid__empty">{t('No news posts found.')}</p>
 					)}
 					<p class="post-grid__status" role="status" data-post-status />
 					{block.showPagination && posts.length > block.postsPerPage && (
-						<nav class="post-pagination" aria-label="News pagination" data-post-pagination>
+						<nav class="post-pagination" aria-label={t('News pagination')} data-post-pagination>
 							<button class="post-pagination__step" type="button" disabled data-page="0">
-								Prev
+								{t('Prev')}
 							</button>
 							<span class="post-pagination__pages">
 								{paginationItems(1, pageCount).map((item) =>
@@ -141,7 +145,7 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 										<button
 											class="post-pagination__page"
 											type="button"
-											aria-label={`Page ${item}`}
+											aria-label={t('Page {page}', {page: item})}
 											aria-current={item === 1 ? 'page' : undefined}
 											data-page={item}
 										>
@@ -151,7 +155,7 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 								)}
 							</span>
 							<button class="post-pagination__step" type="button" data-page="2">
-								Next
+								{t('Next')}
 							</button>
 						</nav>
 					)}
@@ -162,6 +166,7 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 </section>
 
 <script>
+	import {fill} from '../../utils/i18n';
 	import {paginationItems} from '../../utils/pagination';
 
 	document.querySelectorAll<HTMLElement>('[data-post-grid]').forEach((root, index) => {
@@ -172,6 +177,7 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 		const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-filter]')];
 		const pagination = root.querySelector<HTMLElement>('[data-post-pagination]');
 		const status = root.querySelector<HTMLElement>('[data-post-status]');
+		const strings = JSON.parse(root.dataset.strings || '{}') as Record<string, string>;
 		const perPage = Number(root.dataset.perPage) || 9;
 		const paginate = root.dataset.paginate === 'true';
 		const suffix = index ? `-${index + 1}` : '';
@@ -199,9 +205,9 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 
 			if (pagination) {
 				pagination.hidden = count <= 1;
-				const prev = button('post-pagination__step', 'Prev', page - 1);
+				const prev = button('post-pagination__step', strings['Prev'], page - 1);
 				prev.disabled = page === 1;
-				const next = button('post-pagination__step', 'Next', page + 1);
+				const next = button('post-pagination__step', strings['Next'], page + 1);
 				next.disabled = page === count;
 				const pages = document.createElement('span');
 				pages.className = 'post-pagination__pages';
@@ -214,14 +220,18 @@ const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.loca
 						continue;
 					}
 					const link = button('post-pagination__page', String(item), item);
-					link.setAttribute('aria-label', `Page ${item}`);
+					link.setAttribute('aria-label', fill(strings['Page {page}'], {page: item}));
 					if (item === page) link.setAttribute('aria-current', 'page');
 					pages.append(link);
 				}
 				pagination.replaceChildren(prev, pages, next);
 			}
 			if (announce && status) {
-				status.textContent = `${matches.length} ${matches.length === 1 ? 'post' : 'posts'}, page ${page} of ${count}`;
+				status.textContent = fill(strings[matches.length === 1 ? '{n} post, page {page} of {count}' : '{n} posts, page {page} of {count}'], {
+					n: matches.length,
+					page,
+					count,
+				});
 			}
 		};
 

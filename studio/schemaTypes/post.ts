@@ -2,6 +2,7 @@ import {CogIcon} from '@sanity/icons/Cog'
 import {DocumentTextIcon} from '@sanity/icons/DocumentText'
 import {TagIcon} from '@sanity/icons/Tag'
 import {defineArrayMember, defineField, defineType} from 'sanity'
+import {languageField, languageLabel, uniqueSlugPerLanguage} from '../i18n'
 import {pageBuilderMembers} from './page'
 
 function requireAltWithImage(alt: string | undefined, context: {parent?: unknown}) {
@@ -29,7 +30,18 @@ export const category = defineType({
   type: 'document',
   icon: TagIcon,
   fields: [
-    defineField({name: 'title', type: 'string', validation: (rule) => rule.required()}),
+    defineField({
+      name: 'title',
+      title: 'Title (English)',
+      type: 'string',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'translations',
+      title: 'Title translations',
+      type: 'internationalizedArrayString',
+      description: 'Languages left empty use the English title.',
+    }),
     defineField({
       name: 'slug',
       type: 'slug',
@@ -50,6 +62,7 @@ export const post = defineType({
     {name: 'seo', title: 'SEO'},
   ],
   fields: [
+    languageField,
     defineField({
       name: 'title',
       type: 'string',
@@ -61,7 +74,7 @@ export const post = defineType({
       type: 'slug',
       group: 'content',
       description: 'The post URL. Company Update becomes /news/company-update.',
-      options: {source: 'title', maxLength: 96},
+      options: {source: 'title', maxLength: 96, isUnique: uniqueSlugPerLanguage(['post'])},
       validation: (rule) => rule.required().custom(validSlug),
     }),
     defineField({
@@ -130,7 +143,9 @@ export const post = defineType({
                     title: 'URL',
                     type: 'url',
                     validation: (rule) =>
-                      rule.required().uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']}),
+                      rule
+                        .required()
+                        .uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']}),
                   }),
                   defineField({
                     name: 'openInNewTab',
@@ -164,11 +179,17 @@ export const post = defineType({
     {title: 'Title A to Z', name: 'titleAsc', by: [{field: 'title', direction: 'asc'}]},
   ],
   preview: {
-    select: {title: 'title', date: 'publishedAt', category: 'category.title', media: 'image'},
-    prepare({title, date, category, media}) {
+    select: {
+      title: 'title',
+      date: 'publishedAt',
+      category: 'category.title',
+      media: 'image',
+      language: 'language',
+    },
+    prepare({title, date, category, media, language}) {
       return {
         title: title || 'Post',
-        subtitle: [date, category].filter(Boolean).join(' · '),
+        subtitle: [languageLabel(language), date, category].filter(Boolean).join(' · '),
         media,
       }
     },
@@ -181,6 +202,7 @@ export const postSettings = defineType({
   type: 'document',
   icon: CogIcon,
   fields: [
+    languageField,
     defineField({
       name: 'backLabel',
       title: 'Back link label',
@@ -192,7 +214,8 @@ export const postSettings = defineType({
       title: 'Listing page',
       type: 'reference',
       to: [{type: 'page'}],
-      description: 'Where the back link goes. Leave empty to use the first page that has a Post grid.',
+      description:
+        'Where the back link goes. Leave empty to use the first page that has a Post grid.',
     }),
     defineField({
       name: 'showShare',
@@ -204,9 +227,13 @@ export const postSettings = defineType({
       name: 'pageBuilder',
       title: 'Blocks below every post',
       type: 'array',
-      description: 'Shown between the article and the footer on every post, for example a contact section.',
+      description:
+        'Shown between the article and the footer on every post, for example a contact section.',
       of: pageBuilderMembers,
     }),
   ],
-  preview: {prepare: () => ({title: 'Post settings'})},
+  preview: {
+    select: {language: 'language'},
+    prepare: ({language}) => ({title: 'Post settings', subtitle: languageLabel(language)}),
+  },
 })

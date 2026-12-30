@@ -1,6 +1,7 @@
 import {LinkIcon} from '@sanity/icons/Link'
 import {MenuIcon} from '@sanity/icons/Menu'
 import {defineArrayMember, defineField, defineType} from 'sanity'
+import {languageField, languageLabel} from '../i18n'
 
 export function validateUrl(value: string | undefined) {
   if (!value) return true
@@ -55,7 +56,8 @@ export const navLink = defineType({
       name: 'href',
       type: 'string',
       title: 'URL',
-      description: 'Optional when this item has a submenu. A site path such as /products, or a full URL.',
+      description:
+        'Optional when this item has a submenu. A site path such as /products, or a full URL.',
       validation: (rule) =>
         rule.custom((value, context) => {
           const parent = context.parent as {children?: unknown[]} | undefined
@@ -89,7 +91,8 @@ export const navLink = defineType({
       const count = children?.length ?? 0
       return {
         title,
-        subtitle: count > 0 ? (count === 1 ? '1 submenu link' : `${count} submenu links`) : subtitle,
+        subtitle:
+          count > 0 ? (count === 1 ? '1 submenu link' : `${count} submenu links`) : subtitle,
       }
     },
   },
@@ -100,6 +103,7 @@ export const navigation = defineType({
   type: 'document',
   icon: MenuIcon,
   fields: [
+    languageField,
     defineField({
       name: 'items',
       type: 'array',
@@ -110,12 +114,13 @@ export const navigation = defineType({
   preview: {
     select: {
       items: 'items',
+      language: 'language',
     },
-    prepare({items}: {items?: unknown[]}) {
+    prepare({items, language}: {items?: unknown[]; language?: string}) {
       const count = items?.length ?? 0
       return {
         title: 'Navigation',
-        subtitle: count === 1 ? '1 link' : `${count} links`,
+        subtitle: `${languageLabel(language)} · ${count === 1 ? '1 link' : `${count} links`}`,
       }
     },
   },

@@ -1,22 +1,19 @@
 import {defineQuery} from 'groq'
 import {sanityClient} from 'sanity:client'
 import type {LeadershipGridBlock, LeadershipPerson} from './content'
-import {seoFrom, type PageSeo} from './page'
+import {DEFAULT_LOCALE, type Locale} from './i18n'
+import {localizedSeo, seoFrom, type PageSeo} from './page'
+import {getTranslationIndex, isFallback, languagesToFetch, selectForLocale} from './translations'
 
 const leadershipFields = `
   _id,
+  language,
   name,
   role,
   "slug": slug.current,
   bio,
   photo{ alt, "url": asset->url }
 `
-
-const LEADERS_QUERY = defineQuery(`
-  *[_type in ["leader", "leadership"] && defined(slug.current)] | order(coalesce(order, 9999) asc, name asc) {
-    ${leadershipFields}
-  }
-`)
 
 const leaderSeo = `
   seo{
@@ -28,20 +25,14 @@ const leaderSeo = `
 `
 
 const LEADERS_WITH_SEO_QUERY = defineQuery(`
-  *[_type in ["leader", "leadership"] && defined(slug.current)] | order(coalesce(order, 9999) asc, name asc) {
-    ${leadershipFields},
-    ${leaderSeo}
-  }
-`)
-
-const LEADER_QUERY = defineQuery(`
-  *[_type in ["leader", "leadership"] && slug.current == $slug][0]{
+  *[_type in ["leader", "leadership"] && defined(slug.current) && coalesce(language, "en") in $languages] | order(coalesce(order, 9999) asc, name asc) {
     ${leadershipFields},
     ${leaderSeo}
   }
 `)
 
 type RawLeader = {
+	language?: unknown
 	_id?: unknown
 	name?: unknown
 	role?: unknown
@@ -77,29 +68,31 @@ export function leaderFrom(value: RawLeader | null | undefined): LeadershipPerso
 	}
 }
 
-export async function getLeaders(): Promise<LeadershipPerson[]> {
-	const leaders = (await sanityClient.fetch(LEADERS_QUERY)) as RawLeader[] | null
-	return (leaders ?? []).flatMap((item) => {
-		const next = leaderFrom(item)
-		return next ? [next] : []
-	})
+export async function getLeaders(locale: Locale = DEFAULT_LOCALE): Promise<LeadershipPerson[]> {
+	return (await getLeadersWithSeo(locale)).map(({leader}) => leader)
 }
 
-export async function getLeadersWithSeo(): Promise<{leader: LeadershipPerson; seo: PageSeo}[]> {
-	const leaders = (await sanityClient.fetch(LEADERS_WITH_SEO_QUERY)) as RawLeader[] | null
-	return (leaders ?? []).flatMap((item) => {
+export async function getLeadersWithSeo(
+	locale: Locale = DEFAULT_LOCALE,
+): Promise<{leader: LeadershipPerson; seo: PageSeo}[]> {
+	const [leaders, index] = await Promise.all([
+		sanityClient.fetch(LEADERS_WITH_SEO_QUERY, {languages: languagesToFetch(locale)}) as Promise<RawLeader[] | null>,
+		getTranslationIndex(),
+	])
+	return selectForLocale(leaders, index, locale).flatMap((item) => {
 		const leader = leaderFrom(item)
-		return leader ? [{leader, seo: seoFrom(item, `${leader.name} | MIC`)}] : []
+		if (!leader) return []
+		const seo = seoFrom(item, `${leader.name} | MIC`)
+		return [{leader, seo: localizedSeo(seo, isFallback(item.language, locale))}]
 	})
 }
 
 export async function getLeaderBySlug(
 	slug: string,
+	locale: Locale = DEFAULT_LOCALE,
 ): Promise<{leader: LeadershipPerson; seo: PageSeo} | null> {
-	const raw = (await sanityClient.fetch(LEADER_QUERY, {slug})) as RawLeader | null
-	const leader = leaderFrom(raw)
-	if (!leader) return null
-	return {leader, seo: seoFrom(raw, `${leader.name} | MIC`)}
+	const leaders = await getLeadersWithSeo(locale)
+	return leaders.find(({leader}) => leader.slug === slug) ?? null
 }
 
 export function leadershipGridBlock(leaders: LeadershipPerson[]): LeadershipGridBlock {

@@ -1,6 +1,9 @@
 ---
 import background from '../assets/not-found/background.jpg';
+import {splitPath, translator} from '../utils/i18n';
 import Button from './blocks/Button.astro';
+
+const t = translator(splitPath(Astro.url.pathname).locale);
 ---
 
 <section class="not-found">
@@ -9,14 +12,14 @@ import Button from './blocks/Button.astro';
 	</div>
 	<div class="not-found__gradient"></div>
 	<div class="not-found__inner">
-		<h1>404 – Sorry, this page doesn’t exist</h1>
+		<h1>{t('404 – Sorry, this page doesn’t exist')}</h1>
 		<div class="block-buttons is-row">
 			<Button
 				embedded
 				block={{
 					_key: 'home',
 					_type: 'button',
-					label: 'Go to Home Page',
+					label: t('Go to Home Page'),
 					href: '/',
 					openInNewTab: false,
 					variant: 'colorFill',
@@ -28,7 +31,7 @@ import Button from './blocks/Button.astro';
 				block={{
 					_key: 'contact',
 					_type: 'button',
-					label: 'Contact Us',
+					label: t('Contact Us'),
 					href: '/contact-us',
 					openInNewTab: false,
 					variant: 'altOutline',

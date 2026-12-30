@@ -1,6 +1,7 @@
 import {LinkIcon} from '@sanity/icons/Link'
 import {InsertBelowIcon} from '@sanity/icons/InsertBelow'
 import {defineArrayMember, defineField, defineType} from 'sanity'
+import {languageField, languageLabel} from '../i18n'
 import {validateUrl} from './navigation'
 
 const linkFields = [
@@ -29,6 +30,7 @@ export const footer = defineType({
   type: 'document',
   icon: InsertBelowIcon,
   fields: [
+    languageField,
     defineField({
       name: 'logo',
       type: 'image',
@@ -190,8 +192,9 @@ export const footer = defineType({
     }),
   ],
   preview: {
-    prepare() {
-      return {title: 'Footer'}
+    select: {language: 'language'},
+    prepare({language}) {
+      return {title: 'Footer', subtitle: languageLabel(language)}
     },
   },
 })

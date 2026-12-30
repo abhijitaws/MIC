@@ -1,5 +1,6 @@
 import {UserIcon} from '@sanity/icons/User'
 import {defineField, defineType} from 'sanity'
+import {languageField, languageLabel, uniqueSlugPerLanguage} from '../i18n'
 
 function requireAltWithImage(alt: string | undefined, context: {parent?: unknown}) {
   const parent = context.parent as {asset?: unknown} | undefined
@@ -17,6 +18,7 @@ export const leadership = defineType({
     {name: 'seo', title: 'SEO'},
   ],
   fields: [
+    languageField,
     defineField({
       name: 'name',
       type: 'string',
@@ -35,21 +37,19 @@ export const leadership = defineType({
       type: 'slug',
       group: 'content',
       description: 'The profile URL. Steve Gabriel becomes /leadership/steve-gabriel.',
-      options: {source: 'name', maxLength: 96},
+      options: {
+        source: 'name',
+        maxLength: 96,
+        isUnique: uniqueSlugPerLanguage(['leader', 'leadership']),
+      },
       validation: (rule) =>
-        rule.required().custom(async (slug, context) => {
+        rule.required().custom((slug) => {
           const current = slug?.current
           if (!current) return 'Add a slug so this profile has a URL'
           if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(current)) {
             return 'Use lowercase letters, numbers, and hyphens'
           }
-          const client = context.getClient({apiVersion: '2026-02-01'})
-          const id = context.document?._id?.replace(/^drafts\./, '')
-          const existing = await client.fetch<number>(
-            `count(*[_type in ["leader", "leadership"] && slug.current == $slug && !(_id in [$id, "drafts." + $id])])`,
-            {slug: current, id},
-          )
-          return existing === 0 || 'Slug already exists'
+          return true
         }),
     }),
     defineField({
@@ -101,9 +101,13 @@ export const leadership = defineType({
     },
   ],
   preview: {
-    select: {title: 'name', subtitle: 'role', media: 'photo'},
-    prepare({title, subtitle, media}) {
-      return {title: title || 'Leadership', subtitle, media}
+    select: {title: 'name', subtitle: 'role', media: 'photo', language: 'language'},
+    prepare({title, subtitle, media, language}) {
+      return {
+        title: title || 'Leadership',
+        subtitle: [languageLabel(language), subtitle].filter(Boolean).join(' · '),
+        media,
+      }
     },
   },
 })

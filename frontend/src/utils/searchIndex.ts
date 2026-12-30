@@ -1,4 +1,5 @@
 import type {ColumnBlock} from './content'
+import {DEFAULT_LOCALE, localizePath, type Locale} from './i18n'
 import {bioParagraphs, getLeadersWithSeo} from './leadership'
 import {getHomePage, getPages, type PageBlock, type PageSeo} from './page'
 import {getPosts} from './posts'
@@ -102,21 +103,24 @@ function pageEntry(title: string, href: string, seo: PageSeo, blocks: PageBlock[
 	return entry(title, href, seo, collected)
 }
 
-export async function getSearchIndex(): Promise<SearchEntry[]> {
+export async function getSearchIndex(locale: Locale = DEFAULT_LOCALE): Promise<SearchEntry[]> {
 	const [home, pages, leaders, posts] = await Promise.all([
-		getHomePage(),
-		getPages(),
-		getLeadersWithSeo(),
-		getPosts(),
+		getHomePage(locale),
+		getPages(locale),
+		getLeadersWithSeo(locale),
+		getPosts(locale),
 	])
+	// Fallback copies are hidden from search engines but still searchable on the site.
+	const listed = (seo: PageSeo) => !seo.noIndex || seo.fallback === true
+	
 	const seen = new Set<string>()
 	const entries = [
-		...(home.seo.noIndex ? [] : [pageEntry(home.title, '/', home.seo, home.blocks)]),
+		...(!listed(home.seo) ? [] : [pageEntry(home.title, '/', home.seo, home.blocks)]),
 		...pages
-			.filter((page) => !page.seo.noIndex)
+			.filter((page) => listed(page.seo))
 			.map((page) => pageEntry(page.title, `/${page.slug}`, page.seo, page.blocks)),
 		...leaders
-			.filter(({seo}) => !seo.noIndex)
+			.filter(({seo}) => listed(seo))
 			.map(({leader, seo}) => {
 				const [first = '', ...rest] = bioParagraphs(leader.bio)
 				return entry(leader.name, leader.href, seo, {
@@ -125,7 +129,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
 				})
 			}),
 		...posts
-			.filter(({seo}) => !seo.noIndex)
+			.filter(({seo}) => listed(seo))
 			.map(({post, seo}) =>
 				entry(post.title, post.href, seo, {
 					passages: [post.excerpt, ...post.paragraphs],
@@ -133,5 +137,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
 				}),
 			),
 	]
-	return entries.filter((item) => !seen.has(item.href) && seen.add(item.href))
+	return entries
+		.filter((item) => !seen.has(item.href) && seen.add(item.href))
+		.map((item) => ({...item, href: localizePath(item.href, locale)}))
 }

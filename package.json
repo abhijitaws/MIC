@@ -12,6 +12,15 @@
     "deploy": "npm run build && npx wrangler deploy",
     "build:studio": "npm run build --workspace=studio",
     "check": "npm run check --workspace=frontend && npm run check --workspace=studio",
-    "typegen": "npm run typegen --workspace=studio"
+    "typegen": "npm run typegen --workspace=studio",
+    "translate": "cd studio && sanity exec ../functions/auto-translate/translate-all.ts --with-user-token --",
+    "translate:deploy": "cd studio && sanity schemas deploy && cd .. && sanity blueprints deploy",
+    "translate:test": "node --test functions/auto-translate/merge.test.ts"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
+  "devDependencies": {
+    "@sanity/blueprints": "0.41.2",
+    "@sanity/client": "^8.18.0",
+    "@sanity/functions": "^1.13.0"
   }
 }

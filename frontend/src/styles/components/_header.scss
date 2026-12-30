@@ -130,12 +130,57 @@
 		border: 0;
 		background: none;
 		font-family: inherit;
+		white-space: nowrap;
 		cursor: pointer;
 		@include focus-ring;
 
 		img {
 			display: block;
 			flex: none;
+			transition: transform 0.22s ease;
+		}
+	}
+
+	.lang-switcher {
+		position: relative;
+		flex: none;
+
+		&.is-open .lang img {
+			transform: rotate(180deg);
+		}
+	}
+
+	.lang-menu {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 30;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 80px;
+		box-sizing: border-box;
+		margin: 0;
+		padding: 10px 0;
+		list-style: none;
+		background: $color-dark;
+		box-shadow: 0 8px 24px rgba(0, 13, 29, 0.3);
+
+		&[hidden] {
+			display: none;
+		}
+
+		a {
+			@include text-ui;
+			display: block;
+			padding: 8px 18px;
+			text-decoration: none;
+			white-space: nowrap;
+			@include focus-ring($color-teal, -2px);
+
+			&:hover {
+				color: $color-teal;
+			}
 		}
 	}
 
@@ -427,8 +472,28 @@
 				text-transform: none;
 			}
 
-			.lang {
+			.lang-switcher {
 				order: 3;
+				align-self: flex-start;
+			}
+
+			// The switcher sits at the bottom of the drawer, so open it in place.
+			.lang-menu {
+				position: static;
+				flex-direction: row;
+				gap: 8px;
+				margin-top: 8px;
+				padding: 0;
+				background: none;
+				box-shadow: none;
+
+				a {
+					padding: 8px 14px;
+					border: 1px solid rgba(255, 255, 255, 0.3);
+				}
+			}
+
+			.lang {
 				display: inline-flex;
 				justify-content: flex-start;
 				align-self: flex-start;

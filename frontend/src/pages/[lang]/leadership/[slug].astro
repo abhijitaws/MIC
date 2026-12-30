@@ -1,0 +1,10 @@
+---
+import View from '../../../views/leadership/LeaderPage.astro';
+import {translated, leaderPaths} from '../../../utils/routes';
+
+export function getStaticPaths() {
+	return leaderPaths(translated);
+}
+---
+
+<View />

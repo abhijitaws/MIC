@@ -1,16 +1,5 @@
 ---
-import NotFound from '../components/NotFound.astro';
-import PageBuilder from '../components/blocks/PageBuilder.astro';
-import Layout from '../layouts/Layout.astro';
-import {lcpImageFromBlocks} from '../utils/image';
-import {getNotFoundPage, seoFrom} from '../utils/page';
-
-const page = await getNotFoundPage();
-const seo = page?.seo ?? seoFrom(null, 'Page not found | MIC', true);
-const lcp = lcpImageFromBlocks(page?.blocks);
-Astro.locals.lcpUrl = lcp?.url;
+import View from '../views/NotFoundPage.astro';
 ---
 
-<Layout seo={seo} lcp={lcp}>
-	{page ? <PageBuilder blocks={page.blocks} /> : <NotFound />}
-</Layout>
+<View />

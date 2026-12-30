@@ -1,0 +1,23 @@
+---
+import PageBuilder from '../components/blocks/PageBuilder.astro';
+import Layout from '../layouts/Layout.astro';
+import {localeFrom, localizePath} from '../utils/i18n';
+import {lcpImageFromBlocks} from '../utils/image';
+import {getPageBySlug, themeForBlocks} from '../utils/page';
+
+const locale = localeFrom(Astro.params.lang);
+
+const slug = Astro.params.slug ?? '';
+const page = await getPageBySlug(slug, locale);
+
+if (!page) {
+	return Astro.rewrite(localizePath('/404', locale));
+}
+
+const lcp = lcpImageFromBlocks(page.blocks);
+Astro.locals.lcpUrl = lcp?.url;
+---
+
+<Layout documentId={page.id} seo={page.seo} lcp={lcp} theme={themeForBlocks(page.blocks)}>
+	<PageBuilder blocks={page.blocks} />
+</Layout>

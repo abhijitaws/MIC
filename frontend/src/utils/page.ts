@@ -1,6 +1,22 @@
 import {defineQuery} from 'groq'
 import {sanityClient} from 'sanity:client'
 import {contentFrom, type ContentBlock, type PostGridBlock} from './content'
+import {DEFAULT_LOCALE, LOCALES, localeFrom, localeSegment, translate, type Locale} from './i18n'
+import {
+  allSingletonIds,
+  cached,
+  getTranslationIndex,
+  isFallback,
+  languagesToFetch,
+  localizeBlocks,
+  localizePost,
+  pickSingleton,
+  selectForLocale,
+  singletonIds,
+  type LocaleContent,
+} from './translations'
+
+const inLanguages = 'coalesce(language, "en") in $languages'
 
 const textStyle = `
   textColor,
@@ -158,13 +174,13 @@ const leadershipGridBlock = `
     showOnMobile,
     "leaders": select(
       source == "manual" || (!defined(source) && count(leaders) > 0) => leaders[]->{ ${leadershipFields} },
-      orderBy == "nameAsc" => *[_type in ["leader", "leadership"] && defined(slug.current)] | order(name asc) {
+      orderBy == "nameAsc" => *[_type in ["leader", "leadership"] && defined(slug.current) && ${inLanguages}] | order(name asc) {
         ${leadershipFields}
       },
-      orderBy == "nameDesc" => *[_type in ["leader", "leadership"] && defined(slug.current)] | order(name desc) {
+      orderBy == "nameDesc" => *[_type in ["leader", "leadership"] && defined(slug.current) && ${inLanguages}] | order(name desc) {
         ${leadershipFields}
       },
-      *[_type in ["leader", "leadership"] && defined(slug.current)] | order(coalesce(order, 9999) asc, name asc) {
+      *[_type in ["leader", "leadership"] && defined(slug.current) && ${inLanguages}] | order(coalesce(order, 9999) asc, name asc) {
         ${leadershipFields}
       }
     )
@@ -210,10 +226,10 @@ const postGridBlock = `
     showOnDesktop,
     showOnTablet,
     showOnMobile,
-    "totalPosts": count(*[_type == "post" && defined(slug.current)]),
+    "totalPosts": count(*[_type == "post" && defined(slug.current) && ${inLanguages}]),
     "posts": select(
       source == "manual" => posts[]->{ ${postFields} },
-      *[_type == "post" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) {
+      *[_type == "post" && defined(slug.current) && ${inLanguages}] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) {
         ${postFields}
       }
     )
@@ -609,8 +625,9 @@ const seoProjection = `
   }
 `
 
-const HOME_QUERY = defineQuery(`
-  *[_id == "home"][0]{
+const SINGLETON_PAGE_QUERY = defineQuery(`
+  *[_id in $ids]{
+    _id,
     title,
     ${seoProjection},
     ${pageBuilderProjection}
@@ -618,7 +635,9 @@ const HOME_QUERY = defineQuery(`
 `)
 
 const PAGES_QUERY = defineQuery(`
-  *[_type == "page" && !(_id in ["home", "notFound"])]{
+  *[_type == "page" && !(_id in $singletons) && ${inLanguages}]{
+    _id,
+    language,
     title,
     "slug": slug.current,
     ${seoProjection},
@@ -627,7 +646,8 @@ const PAGES_QUERY = defineQuery(`
 `)
 
 const POST_SETTINGS_QUERY = defineQuery(`
-  *[_id == "postSettings"][0]{
+  *[_id in $ids]{
+    _id,
     backLabel,
     showShare,
     listingPage->{ _id, title, "slug": slug.current },
@@ -635,13 +655,11 @@ const POST_SETTINGS_QUERY = defineQuery(`
   }
 `)
 
-const NOT_FOUND_QUERY = defineQuery(`
-  *[_id == "notFound"][0]{
-    title,
-    ${seoProjection},
-    ${pageBuilderProjection}
-  }
-`)
+const LOCALE_CONTENT_QUERY = defineQuery(`{
+  "leaders": *[_type in ["leader", "leadership"] && defined(slug.current) && ${inLanguages}]{ ${leadershipFields} },
+  "posts": *[_type == "post" && defined(slug.current) && ${inLanguages}]{ ${postFields} },
+  "categories": *[_type == "category"]{_id, "title": translations[language == $locale][0].value}
+}`)
 
 export type HeroButton = {label: string; href: string}
 
@@ -810,6 +828,8 @@ type RawSeo = {
 }
 
 type RawPage = {
+  _id?: unknown
+  language?: unknown
   title?: unknown
   slug?: unknown
   seo?: RawSeo | null
@@ -822,9 +842,11 @@ export type PageSeo = {
   imageUrl: string
   imageAlt: string
   noIndex: boolean
+  fallback?: boolean
 }
 
 export type SitePage = {
+  id: string
   title: string
   slug: string
   seo: PageSeo
@@ -855,7 +877,7 @@ export function seoFrom(
   }
 }
 
-function sitePageFrom(page: RawPage): SitePage | null {
+function sitePageFrom(page: RawPage, content: LocaleContent | null): SitePage | null {
   const title = typeof page.title === 'string' ? page.title.trim() : ''
   const slug = pageSlug(title, typeof page.slug === 'string' ? page.slug : '')
   if (
@@ -865,33 +887,102 @@ function sitePageFrom(page: RawPage): SitePage | null {
     slug === 'sanity-test' ||
     slug === '404' ||
     slug === 'not-found' ||
-    slug === 'search'
+    slug === 'search' ||
+    LOCALES.some((locale) => localeSegment(locale) === slug)
   ) {
     return null
   }
-  return {title, slug, seo: seoFrom(page, `${title} | MIC`), blocks: blocksFrom(page.pageBuilder)}
+  return {
+    id: textValue(page._id),
+    title,
+    slug,
+    seo: seoFrom(page, `${title} | MIC`),
+    blocks: localizedBlocks(page.pageBuilder, content),
+  }
 }
 
-export async function getHomePage(): Promise<{title: string; blocks: PageBlock[]; seo: PageSeo}> {
-  const page = (await sanityClient.fetch(HOME_QUERY)) as RawPage | null
-  const blocks = blocksFrom(page?.pageBuilder)
+type RawDoc = {_id: string; [key: string]: unknown}
+
+const loadLocaleContent = cached(async (key: string): Promise<LocaleContent> => {
+  const locale = localeFrom(key)
+  const index = await getTranslationIndex()
+  const content: LocaleContent = {locale, index, leaders: new Map(), posts: new Map(), categories: new Map()}
+  if (locale === DEFAULT_LOCALE) return content
+  const raw = (await sanityClient.fetch(LOCALE_CONTENT_QUERY, {locale, languages: languagesToFetch(locale)})) as {
+    leaders: RawDoc[] | null
+    posts: RawDoc[] | null
+    categories: {_id: string; title?: string | null}[] | null
+  }
+  for (const category of raw.categories ?? []) {
+    if (textValue(category.title)) content.categories.set(category._id, textValue(category.title))
+  }
+  for (const leader of selectForLocale(raw.leaders, index, locale)) content.leaders.set(leader._id, leader)
+  for (const post of selectForLocale(raw.posts, index, locale)) content.posts.set(post._id, localizePost(post, content))
+  return content
+})
+
+export function getLocaleContent(locale: Locale) {
+  return loadLocaleContent(locale)
+}
+
+function localizedBlocks(pageBuilder: RawBlock[] | null | undefined, content: LocaleContent | null) {
+  return blocksFrom(content ? localizeBlocks(pageBuilder, content) : pageBuilder)
+}
+
+async function contentFor(locale: Locale) {
+  return locale === DEFAULT_LOCALE ? null : getLocaleContent(locale)
+}
+
+async function singletonPage(base: string, locale: Locale) {
+  const [docs, content] = await Promise.all([
+    sanityClient.fetch(SINGLETON_PAGE_QUERY, {ids: singletonIds(base, locale), languages: languagesToFetch(locale)}) as Promise<RawPage[] | null>,
+    contentFor(locale),
+  ])
+  return {page: pickSingleton(docs, base, locale), content}
+}
+
+// Untranslated copies of English pages stay out of search engines.
+export function localizedSeo(seo: PageSeo, fallback: boolean): PageSeo {
+  return fallback && !seo.noIndex ? {...seo, noIndex: true, fallback: true} : seo
+}
+
+export async function getHomePage(
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{id: string; title: string; blocks: PageBlock[]; seo: PageSeo}> {
+  const {page, content} = await singletonPage('home', locale)
+  const blocks = localizedBlocks(page?.pageBuilder, content)
+  const id = textValue(page?._id) || 'home'
   return {
+    id,
     title: textValue(page?.title) || 'Home',
-    seo: seoFrom(page, 'MIC'),
+    seo: localizedSeo(seoFrom(page, 'MIC'), locale !== DEFAULT_LOCALE && id === 'home'),
     blocks: blocks.length > 0 ? blocks : [{_key: 'hero', _type: 'hero', autoplaySeconds: 7, slides: fallbackSlides}],
   }
 }
 
-export async function getPages(): Promise<SitePage[]> {
-  const pages = (await sanityClient.fetch(PAGES_QUERY)) as RawPage[] | null
-  return (pages ?? []).flatMap((page) => {
-    const next = sitePageFrom(page)
-    return next ? [next] : []
+const loadPages = cached(async (key: string): Promise<SitePage[]> => {
+  const locale = localeFrom(key)
+  const [pages, index, content] = await Promise.all([
+    sanityClient.fetch(PAGES_QUERY, {
+      singletons: [...allSingletonIds('home'), ...allSingletonIds('notFound')],
+      languages: languagesToFetch(locale),
+    }) as Promise<RawPage[] | null>,
+    getTranslationIndex(),
+    contentFor(locale),
+  ])
+  return selectForLocale(pages, index, locale).flatMap((page) => {
+    const next = sitePageFrom(page, content)
+    if (!next) return []
+    return [{...next, seo: localizedSeo(next.seo, isFallback(page.language, locale))}]
   })
+})
+
+export function getPages(locale: Locale = DEFAULT_LOCALE): Promise<SitePage[]> {
+  return loadPages(locale)
 }
 
-export async function getPageBySlug(slug: string): Promise<SitePage | null> {
-  const pages = await getPages()
+export async function getPageBySlug(slug: string, locale: Locale = DEFAULT_LOCALE): Promise<SitePage | null> {
+  const pages = await getPages(locale)
   return pages.find((page) => page.slug === slug) ?? null
 }
 
@@ -925,31 +1016,36 @@ export function themeForBlocks(blocks: PageBlock[]): 'dark' | 'light' {
     : 'light'
 }
 
-export async function getPostSettings() {
-  const [raw, pages] = await Promise.all([
-    sanityClient.fetch(POST_SETTINGS_QUERY) as Promise<{
+export async function getPostSettings(locale: Locale = DEFAULT_LOCALE) {
+  const [docs, pages, content] = await Promise.all([
+    sanityClient.fetch(POST_SETTINGS_QUERY, {ids: singletonIds('postSettings', locale), languages: languagesToFetch(locale)}) as Promise<{
+      _id?: unknown
       backLabel?: unknown
       showShare?: unknown
       listingPage?: {_id?: unknown; title?: unknown; slug?: unknown} | null
       pageBuilder?: RawBlock[] | null
-    } | null>,
-    getPages(),
+    }[] | null>,
+    getPages(locale),
+    contentFor(locale),
   ])
+  const raw = pickSingleton(docs, 'postSettings', locale)
   const chosen = raw?.listingPage
   const chosenSlug = chosen ? pageSlug(textValue(chosen.title), textValue(chosen.slug)) : ''
   const detected = pages.find((page) => findPostGrid(page.blocks))?.slug
   return {
-    backLabel: textValue(raw?.backLabel) || 'Back to All News',
-    backHref: chosen?._id === 'home' ? '/' : `/${chosenSlug || detected || 'news'}`,
+    backLabel: translate(locale, textValue(raw?.backLabel) || 'Back to All News'),
+    backHref: allSingletonIds('home').includes(textValue(chosen?._id)) ? '/' : `/${chosenSlug || detected || 'news'}`,
     showShare: raw?.showShare !== false,
-    blocks: blocksFrom(raw?.pageBuilder),
+    blocks: localizedBlocks(raw?.pageBuilder, content),
   }
 }
 
-export async function getNotFoundPage(): Promise<{title: string; seo: PageSeo; blocks: PageBlock[]} | null> {
-  const page = (await sanityClient.fetch(NOT_FOUND_QUERY)) as RawPage | null
+export async function getNotFoundPage(
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{title: string; seo: PageSeo; blocks: PageBlock[]} | null> {
+  const {page, content} = await singletonPage('notFound', locale)
   const title = typeof page?.title === 'string' ? page.title.trim() : ''
-  const blocks = blocksFrom(page?.pageBuilder)
+  const blocks = localizedBlocks(page?.pageBuilder, content)
   if (!title || blocks.length === 0) return null
   return {title, seo: seoFrom(page, `${title} | MIC`, true), blocks}
 }

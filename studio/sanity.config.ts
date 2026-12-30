@@ -1,11 +1,33 @@
-import {defineConfig, defineSingleton} from 'sanity'
+import {documentInternationalization} from '@sanity/document-internationalization'
+import {defineConfig, defineSingleton, type InitialValueResolverContext} from 'sanity'
+import {internationalizedArray} from 'sanity-plugin-internationalized-array'
 import {structureTool} from 'sanity/structure'
 import {visionTool} from '@sanity/vision'
+import {
+  API_VERSION,
+  BASE_LANGUAGE,
+  isTranslatedSingleton,
+  languages,
+  otherLanguages,
+  singletonId,
+  TRANSLATED_SINGLETONS,
+  TRANSLATED_TYPES,
+} from './i18n'
 import {schemaTypes} from './schemaTypes'
 import {structure} from './structure'
 
-const singletons = [
-  defineSingleton({
+type Singleton = {
+  documentId: string
+  schemaType: string
+  title: string
+  allowNonSingletonDocuments?: boolean
+  initialValue?:
+    | Record<string, unknown>
+    | ((params: unknown, context: InitialValueResolverContext) => Promise<Record<string, unknown>>)
+}
+
+const baseSingletons: Singleton[] = [
+  {
     documentId: 'home',
     schemaType: 'page',
     title: 'Home',
@@ -51,8 +73,8 @@ const singletons = [
         },
       ],
     },
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'notFound',
     schemaType: 'page',
     title: '404',
@@ -105,8 +127,8 @@ const singletons = [
         },
       ],
     },
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'header',
     schemaType: 'header',
     title: 'Header',
@@ -117,13 +139,13 @@ const singletons = [
         href: '/request-a-quote',
       },
     },
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'navigation',
     schemaType: 'navigation',
     title: 'Navigation',
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'footer',
     schemaType: 'footer',
     title: 'Footer',
@@ -169,23 +191,54 @@ const singletons = [
         {_key: 'cookies', label: 'Cookie Policy', href: '/cookie-policy'},
       ],
     },
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'postSettings',
     schemaType: 'postSettings',
     title: 'Post settings',
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'headerScript',
     schemaType: 'headerScript',
     title: 'Header scripts',
-  }),
-  defineSingleton({
+  },
+  {
     documentId: 'footerScript',
     schemaType: 'footerScript',
     title: 'Footer scripts',
-  }),
+  },
 ]
+
+// A new translation of a singleton starts as a copy of the English content.
+function translatedSingleton(base: Singleton, language: {id: string; title: string}): Singleton {
+  return {
+    ...base,
+    documentId: singletonId(base.documentId, language.id),
+    title: `${base.title} (${language.title})`,
+    initialValue: async (_params, {getClient}) => {
+      const source = await getClient({apiVersion: API_VERSION}).getDocument(base.documentId)
+      const content = Object.fromEntries(
+        Object.entries(source ?? {}).filter(([key]) => !key.startsWith('_')),
+      )
+      const fallback = typeof base.initialValue === 'object' ? base.initialValue : {}
+      return {...(source ? content : fallback), language: language.id}
+    },
+  }
+}
+
+const singletons = baseSingletons.flatMap((base) => {
+  if (!TRANSLATED_SINGLETONS.includes(base.documentId)) return [defineSingleton(base)]
+  const english = {
+    ...base,
+    initialValue: {
+      ...(typeof base.initialValue === 'object' ? base.initialValue : {}),
+      language: BASE_LANGUAGE,
+    },
+  }
+  return [english, ...otherLanguages.map((language) => translatedSingleton(base, language))].map(
+    (singleton) => defineSingleton(singleton),
+  )
+})
 
 export default defineConfig({
   name: 'default',
@@ -194,10 +247,35 @@ export default defineConfig({
   projectId: '0hjsd9hx',
   dataset: 'production',
 
-  plugins: [structureTool({structure}), visionTool()],
+  plugins: [
+    structureTool({structure}),
+    visionTool(),
+    documentInternationalization({
+      supportedLanguages: languages,
+      schemaTypes: TRANSLATED_TYPES,
+      apiVersion: API_VERSION,
+      weakReferences: true,
+      // Singletons have one fixed document per language in the sidebar.
+      hideLanguageFilter: ({documentId}) => isTranslatedSingleton(documentId),
+    }),
+    internationalizedArray({
+      languages: otherLanguages,
+      fieldTypes: ['string'],
+      languageDisplay: 'titleAndCode',
+    }),
+  ],
 
   document: {
     singletons,
+    // Offer one English entry per type; translations are created from the document.
+    newDocumentOptions: (prev, {creationContext}) =>
+      prev.filter((item) => {
+        if (creationContext.type !== 'global') return true
+        if (TRANSLATED_TYPES.includes(item.templateId)) return false
+        return !TRANSLATED_TYPES.some((type) =>
+          otherLanguages.some((language) => item.templateId === `${type}-${language.id}`),
+        )
+      }),
   },
 
   schema: {

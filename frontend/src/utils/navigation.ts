@@ -1,8 +1,11 @@
 import {defineQuery} from 'groq'
 import {sanityClient} from 'sanity:client'
+import {DEFAULT_LOCALE, type Locale} from './i18n'
+import {pickSingleton, singletonIds} from './translations'
 
 const NAVIGATION_QUERY = defineQuery(`
-  *[_id == "navigation"][0]{
+  *[_id in $ids]{
+    _id,
     items[]{
       _key,
       label,
@@ -36,8 +39,11 @@ function isChild(item: RawChild): item is NavChild {
   return typeof item?._key === 'string' && typeof item.label === 'string' && typeof item.href === 'string'
 }
 
-export async function getNavigation(): Promise<NavItem[]> {
-  const navigation = await sanityClient.fetch(NAVIGATION_QUERY)
+export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavItem[]> {
+  const docs = (await sanityClient.fetch(NAVIGATION_QUERY, {ids: singletonIds('navigation', locale)})) as
+    | {_id: string; items?: RawItem[] | null}[]
+    | null
+  const navigation = pickSingleton(docs, 'navigation', locale)
   const items: RawItem[] = navigation?.items ?? []
 
   return items.flatMap((item) => {

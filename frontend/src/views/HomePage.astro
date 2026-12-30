@@ -1,0 +1,16 @@
+---
+import PageBuilder from '../components/blocks/PageBuilder.astro';
+import Layout from '../layouts/Layout.astro';
+import {localeFrom} from '../utils/i18n';
+import {lcpImageFromBlocks} from '../utils/image';
+import {getHomePage, themeForBlocks} from '../utils/page';
+
+const locale = localeFrom(Astro.params.lang);
+const {id, blocks, seo} = await getHomePage(locale);
+const lcp = lcpImageFromBlocks(blocks);
+Astro.locals.lcpUrl = lcp?.url;
+---
+
+<Layout documentId={id} seo={seo} lcp={lcp} theme={themeForBlocks(blocks)}>
+	<PageBuilder blocks={blocks} />
+</Layout>

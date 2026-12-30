@@ -1,0 +1,10 @@
+---
+import View from '../../views/SlugPage.astro';
+import {translated, pagePaths} from '../../utils/routes';
+
+export function getStaticPaths() {
+	return pagePaths(translated);
+}
+---
+
+<View />

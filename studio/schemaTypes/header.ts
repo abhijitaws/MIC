@@ -1,5 +1,6 @@
 import {ImageIcon} from '@sanity/icons/Image'
 import {defineField, defineType} from 'sanity'
+import {languageField, languageLabel} from '../i18n'
 import {validateUrl} from './navigation'
 
 export const header = defineType({
@@ -7,6 +8,7 @@ export const header = defineType({
   type: 'document',
   icon: ImageIcon,
   fields: [
+    languageField,
     defineField({
       name: 'logo',
       type: 'image',
@@ -51,8 +53,9 @@ export const header = defineType({
     }),
   ],
   preview: {
-    prepare() {
-      return {title: 'Header'}
+    select: {language: 'language'},
+    prepare({language}) {
+      return {title: 'Header', subtitle: languageLabel(language)}
     },
   },
 })

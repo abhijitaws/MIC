@@ -1,0 +1,114 @@
+---
+import backIcon from '../../assets/leadership/back.svg';
+import portrait from '../../assets/leadership/portrait.jpg';
+import OptimizedImage from '../../components/OptimizedImage.astro';
+import Layout from '../../layouts/Layout.astro';
+import type {ContactFormBlock} from '../../utils/content';
+import {localeFrom, localizePath, translate} from '../../utils/i18n';
+import {bioParagraphs, getLeaderBySlug} from '../../utils/leadership';
+import {seoFrom} from '../../utils/page';
+
+const locale = localeFrom(Astro.params.lang);
+
+const slug = Astro.params.slug ?? '';
+const result = await getLeaderBySlug(slug, locale);
+
+const sampleBio = [
+	'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
+	'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident,',
+];
+
+const leader = result?.leader ?? (slug === 'steve-gabriel'
+	? {
+			key: 'sample',
+			name: 'Steve Gabriel',
+			role: 'Chief Executive Officer',
+			slug: 'steve-gabriel',
+			href: '/leadership/steve-gabriel',
+			imageUrl: portrait.src,
+			imageAlt: 'Steve Gabriel',
+			bio: sampleBio.join('\n\n'),
+		}
+	: null);
+
+if (!leader) {
+	return Astro.rewrite(localizePath('/404', locale));
+}
+
+const seo = result?.seo ?? seoFrom({title: leader.name}, `${leader.name} | MIC`);
+const paragraphs = bioParagraphs(leader.bio);
+const photoUrl = leader.imageUrl || portrait.src;
+const emptySpace = {desktop: null, tablet: null, mobile: null};
+
+const contact: ContactFormBlock = {
+	_key: 'leadership-contact',
+	_type: 'contactForm',
+	firstName: {label: 'First Name', placeholder: 'Enter First Name'},
+	lastName: {label: 'Last Name', placeholder: 'Enter Last Name'},
+	email: {label: 'Email', placeholder: 'Enter Email Address'},
+	phone: {label: 'Phone', placeholder: 'Enter Phone Number'},
+	company: {label: 'Company', placeholder: 'Enter Company Name'},
+	region: {label: 'Region', placeholder: 'Select your region'},
+	regions: [
+		'North America',
+		'Central America',
+		'Caribbean',
+		'South America',
+		'Europe',
+		'Africa',
+		'Other',
+	],
+	message: {label: 'Message', placeholder: 'Enter Message'},
+	submitLabel: 'Submit',
+	privacyText: '*By submitting, the data provided will be used to perform your request according to the',
+	privacyLabel: 'Privacy Policy',
+	privacyHref: '/privacy-policy',
+	submitUrl: '',
+	successMessage: 'Thank you. We received your message and will be in touch shortly.',
+	errorMessage: 'Something went wrong. Please try again.',
+	backgroundColor: null,
+	paddingTop: emptySpace,
+	paddingRight: emptySpace,
+	paddingBottom: emptySpace,
+	paddingLeft: emptySpace,
+	marginTop: emptySpace,
+	marginBottom: emptySpace,
+	minHeight: emptySpace,
+	showOnDesktop: true,
+	showOnTablet: true,
+	showOnMobile: true,
+};
+---
+
+<Layout documentId={result?.leader.key} seo={seo} theme="light">
+	<article class="leadership-bio">
+		<div class="leadership-bio__card">
+			<a class="leadership-bio__back" href="/leadership">
+				<img src={backIcon.src} width="8" height="7" alt="" />
+				{translate(locale, 'Go Back')}
+			</a>
+			<div class="leadership-bio__layout">
+				<div class="leadership-bio__photo">
+					<OptimizedImage
+						src={photoUrl}
+						alt={leader.imageAlt}
+						sizes="(max-width: 767px) 100vw, 348px"
+						priority
+					/>
+				</div>
+				<div class="leadership-bio__rule" aria-hidden="true"></div>
+				<div class="leadership-bio__copy">
+					<h1 class="leadership-bio__name">{leader.name}</h1>
+					{leader.role && <p class="leadership-bio__role">{leader.role}</p>}
+					{
+						paragraphs.length ? (
+							paragraphs.map((paragraph) => <p class="leadership-bio__text">{paragraph}</p>)
+						) : (
+							<p class="leadership-bio__text">{leader.role}</p>
+						)
+					}
+				</div>
+			</div>
+		</div>
+	</article>
+</Layout>

@@ -1,0 +1,10 @@
+---
+import View from '../../views/HomePage.astro';
+import {localePaths} from '../../utils/routes';
+
+export function getStaticPaths() {
+	return localePaths();
+}
+---
+
+<View />

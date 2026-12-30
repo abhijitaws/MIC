@@ -2,19 +2,30 @@
 import '../styles/global.scss';
 import Footer from '../components/global/Footer.astro';
 import Header from '../components/global/Header.astro';
+import {DEFAULT_LOCALE, splitPath, type Locale} from '../utils/i18n';
 import type {LcpImage} from '../utils/image';
 import type {PageSeo} from '../utils/page';
 import {getSite} from '../utils/site';
+import {alternatesFor, getTranslationIndex, translatedAlternates} from '../utils/translations';
 
 interface Props {
 	title?: string;
 	seo?: PageSeo;
 	lcp?: LcpImage | null;
 	theme?: 'dark' | 'light';
+	documentId?: string;
+	notFound?: boolean;
 }
 
-const {title = 'MIC', seo, lcp = null, theme = 'dark'} = Astro.props;
-const site = await getSite();
+const {title = 'MIC', seo, lcp = null, theme = 'dark', documentId, notFound = false} = Astro.props;
+const current = splitPath(Astro.url.pathname);
+const {locale} = current;
+const [site, index] = await Promise.all([getSite(locale), getTranslationIndex()]);
+const path = notFound ? '/' : current.path.replace(/(.)\/+$/, '$1');
+const alternates = alternatesFor(index, documentId, path);
+const translated = (seo?.noIndex ? [] : Object.entries(translatedAlternates(index, documentId))) as [Locale, string][];
+const hreflangs = translated.length > 1 ? translated : [];
+const absolute = (href: string) => (Astro.site ? new URL(href, Astro.site).href : href);
 const pageTitle = seo?.title || title;
 const description = seo?.description || '';
 const imageUrl = seo?.imageUrl || '';
@@ -23,7 +34,7 @@ const noIndex = seo?.noIndex === true;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
@@ -45,7 +56,13 @@ const noIndex = seo?.noIndex === true;
 		<meta name="generator" content={Astro.generator} />
 		<title>{pageTitle}</title>
 		{description && <meta name="description" content={description} />}
-		{noIndex && <meta name="robots" content="noindex, nofollow" />}
+		{noIndex && <meta name="robots" content={seo?.fallback ? 'noindex, follow' : 'noindex, nofollow'} />}
+		{hreflangs.map(([code, href]) => <link rel="alternate" hreflang={code} href={absolute(href)} />)}
+		{
+			hreflangs.some(([code]) => code === DEFAULT_LOCALE) && (
+				<link rel="alternate" hreflang="x-default" href={absolute(alternates[DEFAULT_LOCALE] ?? '/')} />
+			)
+		}
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:type" content="website" />
 		{description && <meta property="og:description" content={description} />}
@@ -58,11 +75,11 @@ const noIndex = seo?.noIndex === true;
 		{site.headerScripts && <Fragment set:html={site.headerScripts} />}
 	</head>
 	<body class:list={[theme === 'light' && 'is-light']}>
-		<Header header={site.header} theme={theme} />
+		<Header header={site.header} theme={theme} locale={locale} alternates={alternates} />
 		<main>
 			<slot />
 		</main>
-		<Footer footer={site.footer} />
+		<Footer footer={site.footer} locale={locale} />
 		{site.footerScripts && <Fragment set:html={site.footerScripts} />}
 	</body>
 </html>

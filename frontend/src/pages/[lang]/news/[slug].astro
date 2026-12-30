@@ -1,0 +1,10 @@
+---
+import View from '../../../views/news/PostPage.astro';
+import {translated, postPaths} from '../../../utils/routes';
+
+export function getStaticPaths() {
+	return postPaths(translated);
+}
+---
+
+<View {...Astro.props} />

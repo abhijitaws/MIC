@@ -1,9 +1,12 @@
 import {defineQuery} from 'groq'
 import {sanityClient} from 'sanity:client'
+import {DEFAULT_LOCALE, translate, type Locale} from './i18n'
+import {pickSingleton, singletonIds} from './translations'
 
 const SITE_QUERY = defineQuery(`
 {
-  "header": *[_id == "header"][0]{
+  "header": *[_id in $headerIds]{
+    _id,
     phone,
     logo{
       alt,
@@ -14,7 +17,8 @@ const SITE_QUERY = defineQuery(`
       href
     }
   },
-  "footer": *[_id == "footer"][0]{
+  "footer": *[_id in $footerIds]{
+    _id,
     logo{
       alt,
       "url": asset->url
@@ -106,10 +110,11 @@ export type SiteContent = {
 
 type RawLogo = {alt?: unknown; url?: unknown} | null
 type RawAction = {label?: unknown; href?: unknown} | null
-type RawHeader = {phone?: unknown; logo?: RawLogo; callToAction?: RawAction} | null
+type RawHeader = {_id?: unknown; phone?: unknown; logo?: RawLogo; callToAction?: RawAction} | null
 type RawLink = {_key?: unknown; label?: unknown; href?: unknown; highlight?: unknown} | null
 type RawColumn = {_key?: unknown; title?: unknown; links?: RawLink[] | null} | null
 type RawFooter = {
+  _id?: unknown
   logo?: RawLogo
   newsletter?: {heading?: unknown; prompt?: unknown; placeholder?: unknown} | null
   columns?: RawColumn[] | null
@@ -121,8 +126,8 @@ type RawFooter = {
 } | null
 type RawScript = {code?: unknown} | null
 type RawSite = {
-  header?: RawHeader
-  footer?: RawFooter
+  header?: NonNullable<RawHeader>[] | null
+  footer?: NonNullable<RawFooter>[] | null
   headerScripts?: RawScript[] | null
   footerScripts?: RawScript[] | null
 } | null
@@ -252,12 +257,23 @@ export function phoneHref(phone: string) {
   return value ? `tel:${value}` : undefined
 }
 
-export async function getSite(): Promise<SiteContent> {
-  const site = (await sanityClient.fetch(SITE_QUERY)) as RawSite
+export async function getSite(locale: Locale = DEFAULT_LOCALE): Promise<SiteContent> {
+  const site = (await sanityClient.fetch(SITE_QUERY, {
+    headerIds: singletonIds('header', locale),
+    footerIds: singletonIds('footer', locale),
+  })) as RawSite
+  const footer = footerFrom(pickSingleton(site?.footer, 'footer', locale))
 
   return {
-    header: headerFrom(site?.header ?? null),
-    footer: footerFrom(site?.footer ?? null),
+    header: headerFrom(pickSingleton(site?.header, 'header', locale)),
+    footer: {
+      ...footer,
+      newsletter: {
+        heading: translate(locale, footer.newsletter.heading),
+        prompt: translate(locale, footer.newsletter.prompt),
+        placeholder: translate(locale, footer.newsletter.placeholder),
+      },
+    },
     headerScripts: scriptsFrom(site?.headerScripts),
     footerScripts: scriptsFrom(site?.footerScripts),
   }

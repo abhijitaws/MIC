@@ -3,13 +3,16 @@ import arrow from '../../assets/footer/arrow.svg';
 import line from '../../assets/footer/line.svg';
 import logo from '../../assets/footer/logo.svg';
 import social from '../../assets/footer/social.svg';
+import {DEFAULT_LOCALE, translator, type Locale} from '../../utils/i18n';
 import {phoneHref, type FooterContent} from '../../utils/site';
 
 interface Props {
 	footer: FooterContent;
+	locale?: Locale;
 }
 
-const {footer} = Astro.props;
+const {footer, locale = DEFAULT_LOCALE} = Astro.props;
+const t = translator(locale);
 const logoImage = {url: logo.src, alt: footer.logo?.alt || 'MIC'};
 const socials = [
 	{key: 'linkedin', label: 'LinkedIn', href: footer.social.linkedin},
@@ -22,7 +25,7 @@ const socials = [
 <footer class="footer">
 	<div class="footer__frame">
 	<img class="rule rule-top" src={line.src} width="1360" height="1" alt="" />
-	<section class="newsletter" aria-label="Newsletter">
+	<section class="newsletter" aria-label={t('Newsletter')}>
 		<h2>{footer.newsletter.heading}</h2>
 		<form action="/newsletter" method="get">
 			<label for="footer-email">{footer.newsletter.prompt}</label>
@@ -35,7 +38,7 @@ const socials = [
 					autocomplete="email"
 					required
 				/>
-				<button type="submit" aria-label="Subscribe">
+				<button type="submit" aria-label={t('Subscribe')}>
 					<img src={arrow.src} width="13" height="11.5" alt="" />
 				</button>
 			</div>
@@ -65,7 +68,7 @@ const socials = [
 				))
 			}
 			<div class="contact">
-				<h2>Contact</h2>
+				<h2>{t('Contact')}</h2>
 				<p>
 					<a href={`mailto:${footer.contact.email}`}>{footer.contact.email}</a>
 					<br />
@@ -81,7 +84,7 @@ const socials = [
 						</a>
 					)
 				}
-				<p class="follow">Follow us</p>
+				<p class="follow">{t('Follow us')}</p>
 				<div class="social">
 					<img src={social.src} width="198" height="23" alt="" />
 					{

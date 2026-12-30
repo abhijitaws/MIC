@@ -1,3 +1,5 @@
+import {DEFAULT_LOCALE, localeFrom, translate} from './i18n'
+
 const aligns = ['left', 'center', 'right'] as const
 const transforms = ['none', 'uppercase', 'lowercase', 'capitalize'] as const
 const families = ['loew', 'arial', 'georgia'] as const
@@ -498,9 +500,10 @@ export function safeLink(value: unknown) {
 	return link(value)
 }
 
-export function postDateLabel(date: string) {
+export function postDateLabel(date: string, locale: string = DEFAULT_LOCALE) {
 	const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/)
-	return match ? `${match[2]}/${match[3]}/${match[1]}` : ''
+	if (!match) return ''
+	return locale === DEFAULT_LOCALE ? `${match[2]}/${match[3]}/${match[1]}` : `${match[3]}/${match[2]}/${match[1]}`
 }
 
 export function postExcerpt(value: string, limit = 220) {
@@ -532,7 +535,7 @@ export function postFrom(value: unknown): PostSummary | null {
 		slug,
 		href: `/news/${slug}`,
 		date,
-		dateLabel: postDateLabel(date),
+		dateLabel: postDateLabel(date, localeFrom(source.locale)),
 		category:
 			categoryKey && categoryTitle && categorySlug
 				? {key: categoryKey, title: categoryTitle, slug: categorySlug}
@@ -572,7 +575,7 @@ function postGridFrom(key: string, source: Record<string, unknown>): PostGridBlo
 		posts: posts.filter((post) => post.key !== featured?.key),
 		useSamples: num(source.totalPosts) === 0,
 		showFilters: flag(source.showFilters),
-		allLabel: text(source.allLabel) || 'All',
+		allLabel: translate(localeFrom(source.locale), text(source.allLabel) || 'All'),
 		postsPerPage: clamp(source.postsPerPage, 1, 60, 9),
 		showPagination: flag(source.showPagination),
 		columnsDesktop: clamp(source.columnsDesktop, 1, 6, 3),
@@ -606,11 +609,11 @@ const defaultRegions = [
 	'Other',
 ]
 
-function formField(value: unknown, label: string, placeholder: string): ContactFormField {
+function formField(value: unknown, label: string, placeholder: string, t: (value: string) => string): ContactFormField {
 	const source = record(value)
 	return {
-		label: text(source.label) || label,
-		placeholder: text(source.placeholder) || placeholder,
+		label: t(text(source.label) || label),
+		placeholder: t(text(source.placeholder) || placeholder),
 	}
 }
 
@@ -938,6 +941,8 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 	if (!block || typeof block._key !== 'string') return null
 	const source = record(block)
 	const style = blockStyle(source)
+	// The Studio pre-fills some fields in English, so built-in defaults are translated here.
+	const t = (value: string) => translate(localeFrom(source.locale), value)
 
 	if (block._type === 'heading') {
 		const value = text(source.text)
@@ -984,7 +989,7 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 							key: entry._key,
 							title,
 							text: text(entry.text),
-							buttonLabel: text(entry.buttonLabel) || 'Learn More',
+							buttonLabel: t(text(entry.buttonLabel) || 'Learn More'),
 							href: link(entry.href),
 							imageUrl: text(image.url),
 							imageAlt: text(image.alt),
@@ -1048,25 +1053,23 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 		return {
 			_key: block._key,
 			_type: 'contactForm',
-			firstName: formField(source.firstName, 'First Name', 'Enter First Name'),
-			lastName: formField(source.lastName, 'Last Name', 'Enter Last Name'),
-			email: formField(source.email, 'Email', 'Enter Email Address'),
-			phone: formField(source.phone, 'Phone', 'Enter Phone Number'),
-			company: formField(source.company, 'Company', 'Enter Company Name'),
-			region: formField(source.region, 'Region', 'Select your region'),
-			regions: regions.length ? regions : defaultRegions,
-			message: formField(source.message, 'Message', 'Enter Message'),
-			submitLabel: text(source.submitLabel) || 'Submit',
-			privacyText:
-				text(source.privacyText) ||
-				'*By submitting, the data provided will be used to perform your request according to the',
-			privacyLabel: text(source.privacyLabel) || 'Privacy Policy',
+			firstName: formField(source.firstName, 'First Name', 'Enter First Name', t),
+			lastName: formField(source.lastName, 'Last Name', 'Enter Last Name', t),
+			email: formField(source.email, 'Email', 'Enter Email Address', t),
+			phone: formField(source.phone, 'Phone', 'Enter Phone Number', t),
+			company: formField(source.company, 'Company', 'Enter Company Name', t),
+			region: formField(source.region, 'Region', 'Select your region', t),
+			regions: (regions.length ? regions : defaultRegions).map(t),
+			message: formField(source.message, 'Message', 'Enter Message', t),
+			submitLabel: t(text(source.submitLabel) || 'Submit'),
+			privacyText: t(text(source.privacyText) ||
+				'*By submitting, the data provided will be used to perform your request according to the'),
+			privacyLabel: t(text(source.privacyLabel) || 'Privacy Policy'),
 			privacyHref: link(source.privacyHref) || '/privacy-policy',
 			submitUrl: link(source.submitUrl),
-			successMessage:
-				text(source.successMessage) ||
-				'Thank you. We received your message and will be in touch shortly.',
-			errorMessage: text(source.errorMessage) || 'Something went wrong. Please try again.',
+			successMessage: t(text(source.successMessage) ||
+				'Thank you. We received your message and will be in touch shortly.'),
+			errorMessage: t(text(source.errorMessage) || 'Something went wrong. Please try again.'),
 			...layoutFrom(source),
 		}
 	}

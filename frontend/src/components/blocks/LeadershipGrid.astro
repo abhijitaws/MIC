@@ -1,4 +1,5 @@
 ---
+import {splitPath, translator} from '../../utils/i18n';
 import arrowHover from '../../assets/leadership/arrow-hover.svg';
 import arrowInactive from '../../assets/leadership/arrow-inactive.svg';
 import portrait from '../../assets/leadership/portrait.jpg';
@@ -15,6 +16,8 @@ interface Props {
 }
 
 const {block} = Astro.props;
+const locale = splitPath(Astro.url.pathname).locale;
+const t = translator(locale);
 
 const sample: LeadershipPerson[] = Array.from({length: 12}, (_, index) => ({
 	key: `sample-${index}`,
@@ -33,7 +36,7 @@ const leaders = block.leaders.length ? block.leaders : sample;
 <section
 	class:list={['leadership-grid', visibilityClass(block)]}
 	style={leadershipGridStyleAttribute(block)}
-	aria-label="Leadership"
+	aria-label={t('Leadership')}
 >
 	<ul class="leadership-grid__items">
 		{
