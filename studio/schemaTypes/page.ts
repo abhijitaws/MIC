@@ -12,11 +12,33 @@ import {list} from './blocks/list'
 import {featuredProduct} from './blocks/featuredProduct'
 import {interactiveMap} from './blocks/interactiveMap'
 import {leadershipGrid} from './blocks/leadershipGrid'
+import {postGrid} from './blocks/postGrid'
 import {productList} from './blocks/productList'
 import {logoMarquee} from './blocks/logoMarquee'
 import {maximumWidth} from './blocks/maximumWidth'
 import {paragraph} from './blocks/paragraph'
 import {section} from './blocks/section'
+
+export const pageBuilderMembers = [
+  hero,
+  heading,
+  eyebrow,
+  paragraph,
+  button,
+  buttons,
+  list,
+  imageBlock,
+  logoMarquee,
+  featuredProduct,
+  interactiveMap,
+  productList,
+  leadershipGrid,
+  postGrid,
+  contactForm,
+  section,
+  columns,
+  maximumWidth,
+].map((block) => defineArrayMember({type: block.name}))
 
 export const page = defineType({
   name: 'page',
@@ -74,25 +96,7 @@ export const page = defineType({
       type: 'array',
       title: 'Page builder',
       group: 'content',
-      of: [
-        defineArrayMember({type: hero.name}),
-        defineArrayMember({type: heading.name}),
-        defineArrayMember({type: eyebrow.name}),
-        defineArrayMember({type: paragraph.name}),
-        defineArrayMember({type: button.name}),
-        defineArrayMember({type: buttons.name}),
-        defineArrayMember({type: list.name}),
-        defineArrayMember({type: imageBlock.name}),
-        defineArrayMember({type: logoMarquee.name}),
-        defineArrayMember({type: featuredProduct.name}),
-        defineArrayMember({type: interactiveMap.name}),
-        defineArrayMember({type: productList.name}),
-        defineArrayMember({type: leadershipGrid.name}),
-        defineArrayMember({type: contactForm.name}),
-        defineArrayMember({type: section.name}),
-        defineArrayMember({type: columns.name}),
-        defineArrayMember({type: maximumWidth.name}),
-      ],
+      of: pageBuilderMembers,
     }),
     defineField({
       name: 'seo',

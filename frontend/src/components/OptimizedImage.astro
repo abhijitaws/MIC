@@ -10,6 +10,7 @@ interface Props {
 	sizes?: string;
 	priority?: boolean;
 	lazy?: boolean;
+	position?: string;
 }
 
 const {
@@ -21,6 +22,7 @@ const {
 	width,
 	height,
 	class: className,
+	position,
 } = Astro.props;
 
 const image = optimizeImage(src, 1920);
@@ -40,6 +42,7 @@ const imgHeight = image.height ?? dimension(height);
 
 <img
 	class={className}
+	style={position ? `object-position:${position}` : undefined}
 	src={image.src}
 	srcset={image.srcset}
 	sizes={image.srcset ? sizes : undefined}

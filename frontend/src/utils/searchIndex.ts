@@ -1,6 +1,7 @@
 import type {ColumnBlock} from './content'
 import {bioParagraphs, getLeadersWithSeo} from './leadership'
 import {getHomePage, getPages, type PageBlock, type PageSeo} from './page'
+import {getPosts} from './posts'
 import type {SearchEntry} from './search'
 
 type Collected = {passages: string[]; keywords: string[]}
@@ -65,6 +66,10 @@ function collect(blocks: (PageBlock | ColumnBlock)[], out: Collected) {
 			case 'maximumWidth':
 				collect(block.blocks, out)
 				break
+			// Posts have their own results.
+			case 'postGrid':
+				out.keywords.push(block.eyebrow, block.heading)
+				break
 			// Leaders have their own results; buttons and form labels add noise.
 			case 'leadershipGrid':
 			case 'button':
@@ -98,7 +103,12 @@ function pageEntry(title: string, href: string, seo: PageSeo, blocks: PageBlock[
 }
 
 export async function getSearchIndex(): Promise<SearchEntry[]> {
-	const [home, pages, leaders] = await Promise.all([getHomePage(), getPages(), getLeadersWithSeo()])
+	const [home, pages, leaders, posts] = await Promise.all([
+		getHomePage(),
+		getPages(),
+		getLeadersWithSeo(),
+		getPosts(),
+	])
 	const seen = new Set<string>()
 	const entries = [
 		...(home.seo.noIndex ? [] : [pageEntry(home.title, '/', home.seo, home.blocks)]),
@@ -114,6 +124,14 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
 					keywords: [leader.role],
 				})
 			}),
+		...posts
+			.filter(({seo}) => !seo.noIndex)
+			.map(({post, seo}) =>
+				entry(post.title, post.href, seo, {
+					passages: [post.excerpt, ...post.paragraphs],
+					keywords: [post.category?.title ?? ''],
+				}),
+			),
 	]
 	return entries.filter((item) => !seen.has(item.href) && seen.add(item.href))
 }

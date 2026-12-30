@@ -2,13 +2,13 @@
 import PageBuilder from '../components/blocks/PageBuilder.astro';
 import Layout from '../layouts/Layout.astro';
 import {lcpImageFromBlocks} from '../utils/image';
-import {getHomePage} from '../utils/page';
+import {getHomePage, themeForBlocks} from '../utils/page';
 
 const {blocks, seo} = await getHomePage();
 const lcp = lcpImageFromBlocks(blocks);
 Astro.locals.lcpUrl = lcp?.url;
 ---
 
-<Layout seo={seo} lcp={lcp}>
+<Layout seo={seo} lcp={lcp} theme={themeForBlocks(blocks)}>
 	<PageBuilder blocks={blocks} />
 </Layout>

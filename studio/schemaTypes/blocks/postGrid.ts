@@ -1,0 +1,238 @@
+import {ThLargeIcon} from '@sanity/icons/ThLarge'
+import {defineArrayMember, defineField, defineType} from 'sanity'
+import {palette, responsiveSpace, styleGroups} from './textStyle'
+
+const isManual = (parent: {source?: string} | undefined) => parent?.source === 'manual'
+
+const columnOptions = {
+  list: [1, 2, 3, 4, 5, 6].map((value) => ({title: String(value), value})),
+  layout: 'radio' as const,
+  direction: 'horizontal' as const,
+}
+
+export const postGrid = defineType({
+  name: 'postGrid',
+  title: 'Post grid',
+  type: 'object',
+  icon: ThLargeIcon,
+  groups: styleGroups,
+  fieldsets: [
+    {name: 'featured', title: 'Featured post', options: {collapsible: true, collapsed: false}},
+    {name: 'listing', title: 'Filters and pagination', options: {collapsible: true, collapsed: false}},
+    {name: 'columns', title: 'Columns per row', options: {collapsible: true, collapsed: false}},
+    {name: 'background', title: 'Background', options: {collapsible: true, collapsed: false}},
+    {name: 'spacing', title: 'Spacing', options: {collapsible: true, collapsed: true}},
+    {name: 'visibility', title: 'Visibility', options: {collapsible: true, collapsed: true}},
+  ],
+  fields: [
+    defineField({
+      name: 'eyebrow',
+      type: 'string',
+      group: 'content',
+      initialValue: 'News',
+    }),
+    defineField({
+      name: 'heading',
+      type: 'string',
+      group: 'content',
+      initialValue: 'The latest news',
+    }),
+    defineField({
+      name: 'level',
+      title: 'Heading level',
+      type: 'string',
+      group: 'content',
+      initialValue: 'h1',
+      description: 'Use Heading 1 when this is the main title of the page.',
+      options: {
+        list: ['h1', 'h2', 'h3'].map((value, index) => ({title: `Heading ${index + 1}`, value})),
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+    }),
+    defineField({
+      name: 'source',
+      title: 'Posts',
+      type: 'string',
+      group: 'content',
+      initialValue: 'automatic',
+      options: {
+        list: [
+          {title: 'Automatic', value: 'automatic'},
+          {title: 'Manual', value: 'manual'},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      description: 'Automatic shows published posts. Manual lets you choose posts.',
+    }),
+    defineField({
+      name: 'orderBy',
+      title: 'Order',
+      type: 'string',
+      group: 'content',
+      initialValue: 'newest',
+      hidden: ({parent}) => isManual(parent),
+      options: {
+        list: [
+          {title: 'Newest first', value: 'newest'},
+          {title: 'Oldest first', value: 'oldest'},
+          {title: 'Title A to Z', value: 'titleAsc'},
+        ],
+        layout: 'radio',
+      },
+    }),
+    defineField({
+      name: 'categories',
+      title: 'Limit to categories',
+      type: 'array',
+      group: 'content',
+      hidden: ({parent}) => isManual(parent),
+      description: 'Leave empty to include posts from every category.',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'category'}]})],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: 'posts',
+      title: 'Selected posts',
+      type: 'array',
+      group: 'content',
+      hidden: ({parent}) => !isManual(parent),
+      description: 'Choose posts and drag to set the order.',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'post'}]})],
+      validation: (rule) =>
+        rule.unique().custom((posts, context) => {
+          const parent = context.parent as {source?: string} | undefined
+          return isManual(parent) && !posts?.length ? 'Add at least one post' : true
+        }),
+    }),
+    defineField({
+      name: 'showFeatured',
+      title: 'Show featured post',
+      type: 'boolean',
+      group: 'content',
+      fieldset: 'featured',
+      initialValue: true,
+    }),
+    defineField({
+      name: 'featuredPost',
+      title: 'Featured post',
+      type: 'reference',
+      to: [{type: 'post'}],
+      group: 'content',
+      fieldset: 'featured',
+      hidden: ({parent}) => parent?.showFeatured === false,
+      description: 'Leave empty to feature the first post. The featured post is not repeated in the grid.',
+    }),
+    defineField({
+      name: 'showFilters',
+      title: 'Show category filters',
+      type: 'boolean',
+      group: 'content',
+      fieldset: 'listing',
+      initialValue: true,
+    }),
+    defineField({
+      name: 'allLabel',
+      title: 'All filter label',
+      type: 'string',
+      group: 'content',
+      fieldset: 'listing',
+      initialValue: 'All',
+      hidden: ({parent}) => parent?.showFilters === false,
+    }),
+    defineField({
+      name: 'postsPerPage',
+      title: 'Posts per page',
+      type: 'number',
+      group: 'content',
+      fieldset: 'listing',
+      initialValue: 9,
+      validation: (rule) => rule.integer().min(1).max(60),
+    }),
+    defineField({
+      name: 'showPagination',
+      title: 'Show pagination',
+      type: 'boolean',
+      group: 'content',
+      fieldset: 'listing',
+      initialValue: true,
+      description: 'Turn off to show only the first page of posts.',
+    }),
+    defineField({
+      name: 'columnsDesktop',
+      title: 'Desktop',
+      type: 'number',
+      group: 'content',
+      fieldset: 'columns',
+      initialValue: 3,
+      options: columnOptions,
+      validation: (rule) => rule.min(1).max(6),
+    }),
+    defineField({
+      name: 'columnsTablet',
+      title: 'Tablet',
+      type: 'number',
+      group: 'content',
+      fieldset: 'columns',
+      description: '1024px and below.',
+      initialValue: 2,
+      options: columnOptions,
+      validation: (rule) => rule.min(1).max(6),
+    }),
+    defineField({
+      name: 'columnsMobile',
+      title: 'Mobile',
+      type: 'number',
+      group: 'content',
+      fieldset: 'columns',
+      description: '767px and below.',
+      initialValue: 1,
+      options: columnOptions,
+      validation: (rule) => rule.min(1).max(6),
+    }),
+    defineField({
+      name: 'headerBackgroundColor',
+      title: 'Top area background',
+      type: 'string',
+      group: 'style',
+      fieldset: 'background',
+      initialValue: '#F0F3F7',
+      options: {list: palette},
+    }),
+    defineField({
+      name: 'backgroundColor',
+      title: 'Grid background',
+      type: 'string',
+      group: 'style',
+      fieldset: 'background',
+      initialValue: '#ffffff',
+      options: {list: palette},
+    }),
+    responsiveSpace('paddingTop', 'Padding top'),
+    responsiveSpace('paddingRight', 'Padding right'),
+    responsiveSpace('paddingBottom', 'Padding bottom'),
+    responsiveSpace('paddingLeft', 'Padding left'),
+    responsiveSpace('marginTop', 'Space above'),
+    responsiveSpace('marginBottom', 'Space below'),
+    ...(['Desktop', 'Tablet', 'Mobile'] as const).map((view) =>
+      defineField({
+        name: `showOn${view}`,
+        title: `Show on ${view.toLowerCase()}`,
+        type: 'boolean',
+        group: 'style',
+        fieldset: 'visibility',
+        initialValue: true,
+      }),
+    ),
+  ],
+  preview: {
+    select: {heading: 'heading', source: 'source'},
+    prepare({heading, source}) {
+      return {
+        title: heading || 'Post grid',
+        subtitle: `Post grid · ${source === 'manual' ? 'Manual' : 'Automatic'}`,
+      }
+    },
+  },
+})

@@ -1,6 +1,7 @@
 const WIDTHS = [480, 640, 768, 960, 1200, 1440, 1600, 1920, 2160]
 
 export const FULL_BLEED_SIZES = '(max-width: 767px) 200vw, 100vw'
+export const POST_FEATURED_SIZES = '(max-width: 767px) 100vw, (max-width: 1440px) 45vw, 643px'
 export const CONTENT_IMAGE_SIZES = '(max-width: 767px) 100vw, (max-width: 1360px) 92vw, 1360px'
 
 export type OptimizedImage = {
@@ -25,6 +26,7 @@ type LcpNode = {
 	slides?: {imageUrl?: string}[]
 	products?: {imageUrl?: string}[]
 	leaders?: {imageUrl?: string}[]
+	featured?: {imageUrl?: string} | null
 	blocks?: LcpNode[]
 	columns?: {blocks?: LcpNode[]}[]
 }
@@ -111,6 +113,11 @@ function lcpFromNode(node: LcpNode | null | undefined): {url: string; sizes: str
 	if (node._type === 'leadershipGrid') {
 		const url = firstUrl(node.leaders?.[0]?.imageUrl)
 		return url ? {url, sizes: CONTENT_IMAGE_SIZES} : null
+	}
+
+	if (node._type === 'postGrid') {
+		const url = firstUrl(node.featured?.imageUrl)
+		return url ? {url, sizes: POST_FEATURED_SIZES} : null
 	}
 
 	if (node._type === 'columns') {

@@ -10,7 +10,9 @@ import {list} from './blocks/list'
 import {featuredProduct} from './blocks/featuredProduct'
 import {interactiveMap} from './blocks/interactiveMap'
 import {leadershipGrid} from './blocks/leadershipGrid'
+import {postGrid} from './blocks/postGrid'
 import {productList} from './blocks/productList'
+import {category, post, postSettings} from './post'
 import {logoMarquee} from './blocks/logoMarquee'
 import {maximumWidth} from './blocks/maximumWidth'
 import {paragraph} from './blocks/paragraph'
@@ -45,6 +47,7 @@ export const schemaTypes = [
   interactiveMap,
   productList,
   leadershipGrid,
+  postGrid,
   contactForm,
   maximumWidth,
   column,
@@ -54,4 +57,7 @@ export const schemaTypes = [
   page,
   leader,
   leadership,
+  post,
+  category,
+  postSettings,
 ]

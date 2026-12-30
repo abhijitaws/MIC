@@ -1,11 +1,22 @@
 import {DocumentIcon} from '@sanity/icons/Document'
+import {DocumentsIcon} from '@sanity/icons/Documents'
 import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
 import {HomeIcon} from '@sanity/icons/Home'
 import {ImageIcon} from '@sanity/icons/Image'
 import {UsersIcon} from '@sanity/icons/Users'
 import type {StructureResolver} from 'sanity/structure'
 
-const SINGLETONS = ['header', 'navigation', 'footer', 'headerScript', 'footerScript', 'page']
+const SINGLETONS = [
+  'header',
+  'navigation',
+  'footer',
+  'headerScript',
+  'footerScript',
+  'page',
+  'post',
+  'category',
+  'postSettings',
+]
 
 export const structure: StructureResolver = (S) => {
   const documents = S.documentTypeListItems().filter(
@@ -61,6 +72,27 @@ export const structure: StructureResolver = (S) => {
             .filter('_type in ["leader", "leadership"]')
             .defaultOrdering([{field: 'order', direction: 'asc'}])
             .initialValueTemplates([S.initialValueTemplateItem('leader')]),
+        ),
+      S.listItem()
+        .title('Posts')
+        .id('posts')
+        .icon(DocumentsIcon)
+        .child(
+          S.list()
+            .title('Posts')
+            .items([
+              S.listItem()
+                .title('All posts')
+                .schemaType('post')
+                .child(
+                  S.documentTypeList('post')
+                    .title('All posts')
+                    .defaultOrdering([{field: 'publishedAt', direction: 'desc'}]),
+                ),
+              S.documentTypeListItem('category').title('Categories'),
+              S.divider(),
+              S.listItem().singleton('postSettings'),
+            ]),
         ),
       ...(documents.filter((item) => item.getId() !== 'leader' && item.getId() !== 'leadership').length > 0
         ? [S.divider(), ...documents.filter((item) => item.getId() !== 'leader' && item.getId() !== 'leadership')]

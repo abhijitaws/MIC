@@ -1,0 +1,261 @@
+---
+import {
+	postGridStyleAttribute,
+	visibilityClass,
+	type HeadingLevel,
+	type PostCategory,
+	type PostGridBlock,
+} from '../../utils/content';
+import {POST_FEATURED_SIZES} from '../../utils/image';
+import {paginationItems} from '../../utils/pagination';
+import {sampleFeatured, samplePosts} from '../../utils/postSamples';
+import OptimizedImage from '../OptimizedImage.astro';
+import PostMeta from '../PostMeta.astro';
+
+interface Props {
+	block: PostGridBlock;
+}
+
+const {block} = Astro.props;
+const featured = block.useSamples ? (block.showFeatured ? sampleFeatured : null) : block.featured;
+const allPosts = block.useSamples ? samplePosts : block.posts;
+const posts = block.showPagination || block.showFilters ? allPosts : allPosts.slice(0, block.postsPerPage);
+
+const categories: PostCategory[] = block.showFilters
+	? [...new Map(allPosts.flatMap((post) => (post.category ? [[post.category.slug, post.category] as const] : []))).values()].sort(
+			(a, b) => a.title.localeCompare(b.title),
+		)
+	: [];
+
+const pageCount = block.showPagination ? Math.ceil(posts.length / block.postsPerPage) : 1;
+const Heading = block.level;
+const Title = `h${Math.min(Number(block.level.slice(1)) + 1, 6)}` as HeadingLevel;
+const hasTop = Boolean(block.eyebrow || block.heading || featured);
+const showListing = posts.length > 0 || !featured;
+const priority = Boolean(featured?.imageUrl && (featured.imageUrl === Astro.locals.lcpUrl || block.useSamples));
+---
+
+<section
+	class:list={['post-grid', visibilityClass(block)]}
+	style={postGridStyleAttribute(block)}
+	aria-label={block.heading || 'News'}
+	data-post-grid
+	data-per-page={block.postsPerPage}
+	data-paginate={block.showPagination ? 'true' : 'false'}
+>
+	{
+		hasTop && (
+			<div class="post-grid__top">
+				<div class="post-grid__inner">
+					{(block.eyebrow || block.heading) && (
+						<div class="post-grid__intro">
+							{block.eyebrow && (
+								<p class="post-grid__eyebrow">
+									<span class="post-grid__mark" aria-hidden="true" />
+									{block.eyebrow}
+								</p>
+							)}
+							{block.heading && <Heading class="post-grid__heading">{block.heading}</Heading>}
+						</div>
+					)}
+					{featured && (
+						<a class="post-featured" href={featured.href}>
+							<div class="post-featured__media">
+								{featured.imageUrl && (
+									<OptimizedImage
+										src={featured.imageUrl}
+										alt={featured.imageAlt}
+										position={featured.imagePosition}
+										sizes={POST_FEATURED_SIZES}
+										priority={priority}
+									/>
+								)}
+							</div>
+							<div class="post-featured__body">
+								<PostMeta post={featured} />
+								<Title class="post-featured__title">{featured.title}</Title>
+								{featured.excerpt && <p class="post-featured__excerpt">{featured.excerpt}</p>}
+							</div>
+						</a>
+					)}
+				</div>
+			</div>
+		)
+	}
+	{
+		showListing && (
+			<div class="post-grid__listing" data-post-listing>
+				<div class="post-grid__inner">
+					{categories.length > 0 && (
+						<div class="post-grid__filters" role="group" aria-label="Filter by category">
+							<button class="post-grid__filter" type="button" aria-pressed="true" data-filter="">
+								{block.allLabel}
+							</button>
+							{categories.map((category) => (
+								<button class="post-grid__filter" type="button" aria-pressed="false" data-filter={category.slug}>
+									{category.title}
+								</button>
+							))}
+						</div>
+					)}
+					{posts.length > 0 ? (
+						<ul class="post-grid__items">
+							{posts.map((post, index) => (
+								<li
+									class="post-grid__item"
+									data-post-item
+									data-category={post.category?.slug ?? ''}
+									hidden={index >= block.postsPerPage}
+								>
+									<a class="post-card" href={post.href}>
+										<div class="post-card__media">
+											{post.imageUrl && (
+												<OptimizedImage
+													src={post.imageUrl}
+													alt={post.imageAlt}
+													position={post.imagePosition}
+													sizes={`(max-width: 767px) ${Math.round(100 / block.columnsMobile)}vw, (max-width: 1024px) ${Math.round(100 / block.columnsTablet)}vw, ${Math.round(1300 / block.columnsDesktop)}px`}
+												/>
+											)}
+										</div>
+										<PostMeta post={post} />
+										<Title class="post-card__title">{post.title}</Title>
+									</a>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p class="post-grid__empty">No news posts found.</p>
+					)}
+					<p class="post-grid__status" role="status" data-post-status />
+					{block.showPagination && posts.length > block.postsPerPage && (
+						<nav class="post-pagination" aria-label="News pagination" data-post-pagination>
+							<button class="post-pagination__step" type="button" disabled data-page="0">
+								Prev
+							</button>
+							<span class="post-pagination__pages">
+								{paginationItems(1, pageCount).map((item) =>
+									item === null ? (
+										<span class="post-pagination__gap">…</span>
+									) : (
+										<button
+											class="post-pagination__page"
+											type="button"
+											aria-label={`Page ${item}`}
+											aria-current={item === 1 ? 'page' : undefined}
+											data-page={item}
+										>
+											{item}
+										</button>
+									),
+								)}
+							</span>
+							<button class="post-pagination__step" type="button" data-page="2">
+								Next
+							</button>
+						</nav>
+					)}
+				</div>
+			</div>
+		)
+	}
+</section>
+
+<script>
+	import {paginationItems} from '../../utils/pagination';
+
+	document.querySelectorAll<HTMLElement>('[data-post-grid]').forEach((root, index) => {
+		const listing = root.querySelector<HTMLElement>('[data-post-listing]');
+		const items = [...root.querySelectorAll<HTMLElement>('[data-post-item]')];
+		if (!listing || !items.length) return;
+
+		const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+		const pagination = root.querySelector<HTMLElement>('[data-post-pagination]');
+		const status = root.querySelector<HTMLElement>('[data-post-status]');
+		const perPage = Number(root.dataset.perPage) || 9;
+		const paginate = root.dataset.paginate === 'true';
+		const suffix = index ? `-${index + 1}` : '';
+		const categoryParam = `category${suffix}`;
+		const pageParam = `page${suffix}`;
+		let category = '';
+		let page = 1;
+
+		const button = (className: string, label: string, target: number) => {
+			const element = document.createElement('button');
+			element.type = 'button';
+			element.className = className;
+			element.textContent = label;
+			element.dataset.page = String(target);
+			return element;
+		};
+
+		const render = (announce: boolean) => {
+			const matches = items.filter((item) => !category || item.dataset.category === category);
+			const count = paginate ? Math.max(1, Math.ceil(matches.length / perPage)) : 1;
+			page = Math.min(Math.max(page, 1), count);
+			const visible = new Set(matches.slice((page - 1) * perPage, page * perPage));
+			for (const item of items) item.hidden = !visible.has(item);
+			for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.filter === category));
+
+			if (pagination) {
+				pagination.hidden = count <= 1;
+				const prev = button('post-pagination__step', 'Prev', page - 1);
+				prev.disabled = page === 1;
+				const next = button('post-pagination__step', 'Next', page + 1);
+				next.disabled = page === count;
+				const pages = document.createElement('span');
+				pages.className = 'post-pagination__pages';
+				for (const item of paginationItems(page, count)) {
+					if (item === null) {
+						const gap = document.createElement('span');
+						gap.className = 'post-pagination__gap';
+						gap.textContent = '…';
+						pages.append(gap);
+						continue;
+					}
+					const link = button('post-pagination__page', String(item), item);
+					link.setAttribute('aria-label', `Page ${item}`);
+					if (item === page) link.setAttribute('aria-current', 'page');
+					pages.append(link);
+				}
+				pagination.replaceChildren(prev, pages, next);
+			}
+			if (announce && status) {
+				status.textContent = `${matches.length} ${matches.length === 1 ? 'post' : 'posts'}, page ${page} of ${count}`;
+			}
+		};
+
+		const update = () => {
+			render(true);
+			const url = new URL(window.location.href);
+			if (category) url.searchParams.set(categoryParam, category);
+			else url.searchParams.delete(categoryParam);
+			if (page > 1) url.searchParams.set(pageParam, String(page));
+			else url.searchParams.delete(pageParam);
+			window.history.replaceState(window.history.state, '', url);
+		};
+
+		for (const filter of filters) {
+			filter.addEventListener('click', () => {
+				category = filter.dataset.filter ?? '';
+				page = 1;
+				update();
+			});
+		}
+
+		pagination?.addEventListener('click', (event) => {
+			const target = (event.target as Element).closest<HTMLButtonElement>('[data-page]');
+			if (!target || target.disabled) return;
+			page = Number(target.dataset.page) || 1;
+			update();
+			pagination.querySelector<HTMLElement>('[aria-current="page"]')?.focus({preventScroll: true});
+			listing.scrollIntoView({block: 'start'});
+		});
+
+		const params = new URLSearchParams(window.location.search);
+		const requested = params.get(categoryParam) ?? '';
+		if (filters.some((filter) => filter.dataset.filter === requested)) category = requested;
+		page = Number.parseInt(params.get(pageParam) ?? '1', 10) || 1;
+		render(false);
+	});
+</script>

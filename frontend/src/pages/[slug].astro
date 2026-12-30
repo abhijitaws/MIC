@@ -2,7 +2,7 @@
 import PageBuilder from '../components/blocks/PageBuilder.astro';
 import Layout from '../layouts/Layout.astro';
 import {lcpImageFromBlocks} from '../utils/image';
-import {getPageBySlug, getPages} from '../utils/page';
+import {getPageBySlug, getPages, themeForBlocks} from '../utils/page';
 
 export async function getStaticPaths() {
 	const pages = await getPages();
@@ -20,6 +20,6 @@ const lcp = lcpImageFromBlocks(page.blocks);
 Astro.locals.lcpUrl = lcp?.url;
 ---
 
-<Layout seo={page.seo} lcp={lcp}>
+<Layout seo={page.seo} lcp={lcp} theme={themeForBlocks(page.blocks)}>
 	<PageBuilder blocks={page.blocks} />
 </Layout>

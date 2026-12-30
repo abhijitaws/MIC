@@ -191,6 +191,46 @@ export type LeadershipGridBlock = LayoutBox & {
 	columnsMobile: number
 }
 
+export type PostCategory = {
+	key: string
+	title: string
+	slug: string
+}
+
+export type PostSummary = {
+	key: string
+	title: string
+	slug: string
+	href: string
+	date: string
+	dateLabel: string
+	category: PostCategory | null
+	imageUrl: string
+	imageAlt: string
+	imagePosition: string
+	excerpt: string
+}
+
+export type PostGridBlock = LayoutBox & {
+	_key: string
+	_type: 'postGrid'
+	eyebrow: string
+	heading: string
+	level: HeadingLevel
+	showFeatured: boolean
+	featured: PostSummary | null
+	posts: PostSummary[]
+	useSamples: boolean
+	showFilters: boolean
+	allLabel: string
+	postsPerPage: number
+	showPagination: boolean
+	columnsDesktop: number
+	columnsTablet: number
+	columnsMobile: number
+	headerBackgroundColor: string | null
+}
+
 export type MapButton = {
 	label: string
 	href: string
@@ -326,6 +366,7 @@ export type NestedBlock =
 	| FeaturedProductBlock
 	| ProductListBlock
 	| LeadershipGridBlock
+	| PostGridBlock
 	| InteractiveMapBlock
 	| ContactFormBlock
 	| MaximumWidthBlock
@@ -453,6 +494,95 @@ function link(value: unknown) {
 	return ''
 }
 
+export function safeLink(value: unknown) {
+	return link(value)
+}
+
+export function postDateLabel(date: string) {
+	const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/)
+	return match ? `${match[2]}/${match[3]}/${match[1]}` : ''
+}
+
+export function postExcerpt(value: string, limit = 220) {
+	const clean = value.replace(/\s+/g, ' ').trim()
+	if (clean.length <= limit) return clean
+	const cut = clean.slice(0, limit)
+	const end = cut.lastIndexOf(' ')
+	return `${(end > 0 ? cut.slice(0, end) : cut).replace(/[\s,;:.–—-]+$/, '')}...`
+}
+
+export function postFrom(value: unknown): PostSummary | null {
+	const source = record(value)
+	const key = text(source._id)
+	const title = text(source.title)
+	const slug = text(source.slug)
+	if (!key || !title || !slug) return null
+	const image = record(source.image)
+	const hotspot = record(image.hotspot)
+	const x = num(hotspot.x)
+	const y = num(hotspot.y)
+	const category = record(source.category)
+	const categoryKey = text(category._id)
+	const categoryTitle = text(category.title)
+	const categorySlug = text(category.slug)
+	const date = text(source.date).slice(0, 10)
+	return {
+		key,
+		title,
+		slug,
+		href: `/news/${slug}`,
+		date,
+		dateLabel: postDateLabel(date),
+		category:
+			categoryKey && categoryTitle && categorySlug
+				? {key: categoryKey, title: categoryTitle, slug: categorySlug}
+				: null,
+		imageUrl: text(image.url),
+		imageAlt: text(image.alt) || title,
+		imagePosition:
+			x === null || y === null ? '' : `${Math.round(x * 100)}% ${Math.round(y * 100)}%`,
+		excerpt: postExcerpt(text(source.excerpt) || text(source.summary)),
+	}
+}
+
+function postGridFrom(key: string, source: Record<string, unknown>): PostGridBlock {
+	const seen = new Set<string>()
+	let posts = (Array.isArray(source.posts) ? source.posts : []).flatMap((item) => {
+		const post = postFrom(item)
+		if (!post || seen.has(post.key)) return []
+		seen.add(post.key)
+		return [post]
+	})
+	if (source.source !== 'manual') {
+		const allowed = Array.isArray(source.categories) ? source.categories.map(text).filter(Boolean) : []
+		if (allowed.length) posts = posts.filter((post) => post.category && allowed.includes(post.category.key))
+		if (source.orderBy === 'oldest') posts = [...posts].reverse()
+		if (source.orderBy === 'titleAsc') posts = [...posts].sort((a, b) => a.title.localeCompare(b.title))
+	}
+	const showFeatured = flag(source.showFeatured)
+	const featured = showFeatured ? (postFrom(source.featuredPost) ?? posts[0] ?? null) : null
+	return {
+		_key: key,
+		_type: 'postGrid',
+		eyebrow: text(source.eyebrow),
+		heading: text(source.heading),
+		level: choice(source.level, levels) || 'h1',
+		showFeatured,
+		featured,
+		posts: posts.filter((post) => post.key !== featured?.key),
+		useSamples: num(source.totalPosts) === 0,
+		showFilters: flag(source.showFilters),
+		allLabel: text(source.allLabel) || 'All',
+		postsPerPage: clamp(source.postsPerPage, 1, 60, 9),
+		showPagination: flag(source.showPagination),
+		columnsDesktop: clamp(source.columnsDesktop, 1, 6, 3),
+		columnsTablet: clamp(source.columnsTablet, 1, 6, 2),
+		columnsMobile: clamp(source.columnsMobile, 1, 6, 1),
+		headerBackgroundColor: color(source.headerBackgroundColor),
+		...layoutFrom(source),
+	}
+}
+
 function percent(value: unknown) {
 	const next = num(value)
 	if (next === null) return null
@@ -556,6 +686,15 @@ export function leadershipGridStyleAttribute(block: LeadershipGridBlock) {
 		['--cols', String(block.columnsDesktop)],
 		['--cols-t', String(block.columnsTablet)],
 		['--cols-m', String(block.columnsMobile)],
+	])
+}
+
+export function postGridStyleAttribute(block: PostGridBlock) {
+	return layoutStyleAttribute(block, [
+		['--cols', String(block.columnsDesktop)],
+		['--cols-t', String(block.columnsTablet)],
+		['--cols-m', String(block.columnsMobile)],
+		['--post-grid-top-bg', block.headerBackgroundColor],
 	])
 }
 
@@ -964,6 +1103,10 @@ export function contentFrom(block: {_key?: unknown; _type?: unknown} | null): Co
 			columnsMobile: clamp(source.columnsMobile, 1, 6, 1),
 			...layoutFrom(source),
 		}
+	}
+
+	if (block._type === 'postGrid') {
+		return postGridFrom(block._key, source)
 	}
 
 	if (block._type === 'productList') {

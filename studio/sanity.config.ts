@@ -171,6 +171,11 @@ const singletons = [
     },
   }),
   defineSingleton({
+    documentId: 'postSettings',
+    schemaType: 'postSettings',
+    title: 'Post settings',
+  }),
+  defineSingleton({
     documentId: 'headerScript',
     schemaType: 'headerScript',
     title: 'Header scripts',

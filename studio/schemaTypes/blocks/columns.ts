@@ -10,6 +10,7 @@ import {heading} from './heading'
 import {imageBlock} from './image'
 import {list} from './list'
 import {leadershipGrid} from './leadershipGrid'
+import {postGrid} from './postGrid'
 import {logoMarquee} from './logoMarquee'
 import {paragraph} from './paragraph'
 import {palette, responsiveSpace, styleGroups} from './textStyle'
@@ -107,6 +108,7 @@ export const column = defineType({
         defineArrayMember({type: imageBlock.name}),
         defineArrayMember({type: logoMarquee.name}),
         defineArrayMember({type: leadershipGrid.name}),
+        defineArrayMember({type: postGrid.name}),
         defineArrayMember({type: contactForm.name}),
         defineArrayMember({type: 'columns'}),
         defineArrayMember({type: 'maximumWidth'}),

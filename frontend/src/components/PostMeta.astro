@@ -1,0 +1,22 @@
+---
+import type {PostSummary} from '../utils/content';
+
+interface Props {
+	post: PostSummary;
+}
+
+const {post} = Astro.props;
+---
+
+{
+	(post.category || post.dateLabel) && (
+		<div class="post-meta">
+			{post.category && <span class="post-meta__tag">{post.category.title}</span>}
+			{post.dateLabel && (
+				<time class="post-meta__date" datetime={post.date}>
+					{post.dateLabel}
+				</time>
+			)}
+		</div>
+	)
+}

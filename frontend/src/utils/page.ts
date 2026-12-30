@@ -1,6 +1,6 @@
 import {defineQuery} from 'groq'
 import {sanityClient} from 'sanity:client'
-import {contentFrom, type ContentBlock} from './content'
+import {contentFrom, type ContentBlock, type PostGridBlock} from './content'
 
 const textStyle = `
   textColor,
@@ -171,6 +171,55 @@ const leadershipGridBlock = `
   }
 `
 
+export const postFields = `
+  _id,
+  title,
+  "slug": slug.current,
+  "date": coalesce(publishedAt, _createdAt),
+  excerpt,
+  "summary": select(defined(excerpt) => null, pt::text(body)),
+  category->{ _id, title, "slug": slug.current },
+  image{ alt, hotspot{ x, y }, "url": asset->url }
+`
+
+const postGridBlock = `
+  _type == "postGrid" => {
+    eyebrow,
+    heading,
+    level,
+    source,
+    orderBy,
+    "categories": categories[]._ref,
+    showFeatured,
+    featuredPost->{ ${postFields} },
+    showFilters,
+    allLabel,
+    postsPerPage,
+    showPagination,
+    columnsDesktop,
+    columnsTablet,
+    columnsMobile,
+    headerBackgroundColor,
+    backgroundColor,
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    marginTop,
+    marginBottom,
+    showOnDesktop,
+    showOnTablet,
+    showOnMobile,
+    "totalPosts": count(*[_type == "post" && defined(slug.current)]),
+    "posts": select(
+      source == "manual" => posts[]->{ ${postFields} },
+      *[_type == "post" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) {
+        ${postFields}
+      }
+    )
+  }
+`
+
 const interactiveMapBlock = `
   _type == "interactiveMap" => {
     eyebrow,
@@ -279,7 +328,7 @@ const columnsBlock = `
         _type,
         ${leafBlocks},
         ${buttonsBlock},
-        ${leadershipGridBlock},
+        ${leadershipGridBlock}, ${postGridBlock},
         ${maximumWidthBlock},
         _type == "columns" => {
           name,
@@ -299,7 +348,7 @@ const columnsBlock = `
               _type,
               ${leafBlocks},
               ${buttonsBlock},
-              ${leadershipGridBlock},
+              ${leadershipGridBlock}, ${postGridBlock},
               ${maximumWidthBlock}
             }
           }
@@ -405,7 +454,7 @@ const pageBuilderProjection = `
         showOnMobile,
         items[]{ _key, title }
       },
-      ${leadershipGridBlock},
+      ${leadershipGridBlock}, ${postGridBlock},
       ${contactFormBlock},
       ${interactiveMapBlock},
       ${columnsBlock},
@@ -507,7 +556,7 @@ const pageBuilderProjection = `
             showOnMobile,
             items[]{ _key, title }
           },
-          ${leadershipGridBlock},
+          ${leadershipGridBlock}, ${postGridBlock},
           ${contactFormBlock},
           ${interactiveMapBlock},
           ${columnsBlock},
@@ -573,6 +622,15 @@ const PAGES_QUERY = defineQuery(`
     title,
     "slug": slug.current,
     ${seoProjection},
+    ${pageBuilderProjection}
+  }
+`)
+
+const POST_SETTINGS_QUERY = defineQuery(`
+  *[_id == "postSettings"][0]{
+    backLabel,
+    showShare,
+    listingPage->{ _id, title, "slug": slug.current },
     ${pageBuilderProjection}
   }
 `)
@@ -835,6 +893,57 @@ export async function getPages(): Promise<SitePage[]> {
 export async function getPageBySlug(slug: string): Promise<SitePage | null> {
   const pages = await getPages()
   return pages.find((page) => page.slug === slug) ?? null
+}
+
+export function findPostGrid(blocks: (PageBlock | ContentBlock)[]): PostGridBlock | null {
+  for (const block of blocks) {
+    if (block._type === 'postGrid') return block
+    if (block._type === 'section') {
+      const found = findPostGrid(block.blocks)
+      if (found) return found
+    }
+    if (block._type === 'columns') {
+      for (const column of block.columns) {
+        const found = findPostGrid(column.blocks)
+        if (found) return found
+      }
+    }
+  }
+  return null
+}
+
+// The header overlays the first block, so a page that opens on a light post grid needs dark header text.
+export function themeForBlocks(blocks: PageBlock[]): 'dark' | 'light' {
+  const first = blocks[0]
+  if (!first || !findPostGrid([first])) return 'dark'
+  if (first._type === 'section' && (first.backgroundImage || first.backgroundGradient || first.defaultGradient)) {
+    return 'dark'
+  }
+  const background = first._type === 'postGrid' ? first.headerBackgroundColor : 'backgroundColor' in first ? first.backgroundColor : null
+  return background && ['#000d1d', '#000000', '#10243e', '#323232', '#414955'].includes(background.toLowerCase())
+    ? 'dark'
+    : 'light'
+}
+
+export async function getPostSettings() {
+  const [raw, pages] = await Promise.all([
+    sanityClient.fetch(POST_SETTINGS_QUERY) as Promise<{
+      backLabel?: unknown
+      showShare?: unknown
+      listingPage?: {_id?: unknown; title?: unknown; slug?: unknown} | null
+      pageBuilder?: RawBlock[] | null
+    } | null>,
+    getPages(),
+  ])
+  const chosen = raw?.listingPage
+  const chosenSlug = chosen ? pageSlug(textValue(chosen.title), textValue(chosen.slug)) : ''
+  const detected = pages.find((page) => findPostGrid(page.blocks))?.slug
+  return {
+    backLabel: textValue(raw?.backLabel) || 'Back to All News',
+    backHref: chosen?._id === 'home' ? '/' : `/${chosenSlug || detected || 'news'}`,
+    showShare: raw?.showShare !== false,
+    blocks: blocksFrom(raw?.pageBuilder),
+  }
 }
 
 export async function getNotFoundPage(): Promise<{title: string; seo: PageSeo; blocks: PageBlock[]} | null> {

@@ -1,0 +1,126 @@
+---
+import backIcon from '../../assets/post/back.svg';
+import facebookIcon from '../../assets/post/facebook.svg';
+import linkIcon from '../../assets/post/link.svg';
+import linkedinIcon from '../../assets/post/linkedin.svg';
+import xIcon from '../../assets/post/x.svg';
+import PageBuilder from '../../components/blocks/PageBuilder.astro';
+import OptimizedImage from '../../components/OptimizedImage.astro';
+import PostMeta from '../../components/PostMeta.astro';
+import Layout from '../../layouts/Layout.astro';
+import {optimizeImage} from '../../utils/image';
+import {getPostSettings, seoFrom} from '../../utils/page';
+import {getPosts} from '../../utils/posts';
+import {sampleBody, sampleFeatured, samplePosts} from '../../utils/postSamples';
+import {richTextHtml} from '../../utils/richText';
+
+export async function getStaticPaths() {
+	const [posts, settings] = await Promise.all([getPosts(), getPostSettings()]);
+	const entries = posts.length
+		? posts
+		: [sampleFeatured, samplePosts[0]].map((sample) => ({
+				post: {...sample, body: sampleBody},
+				seo: seoFrom(null, `${sample.title} | MIC`, true),
+			}));
+	return entries.map(({post, seo}) => ({params: {slug: post.slug}, props: {post, seo, settings}}));
+}
+
+const {post, seo, settings} = Astro.props;
+const body = richTextHtml(post.body);
+const sizes = '(max-width: 880px) 100vw, 800px';
+const image = post.imageUrl ? optimizeImage(post.imageUrl, 1920) : null;
+const lcp = image ? {url: post.imageUrl, sizes, src: image.src, srcset: image.srcset} : null;
+
+const share = [
+	{label: 'Share on LinkedIn', icon: linkedinIcon, base: 'https://www.linkedin.com/sharing/share-offsite/?url='},
+	{label: 'Share on Facebook', icon: facebookIcon, base: 'https://www.facebook.com/sharer/sharer.php?u='},
+	{
+		label: 'Share on X',
+		icon: xIcon,
+		base: `https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=`,
+	},
+];
+---
+
+<Layout seo={seo} lcp={lcp} theme="light">
+	<article class="post-article">
+		<div class="post-article__inner">
+			<header class="post-article__header">
+				<PostMeta post={post} />
+				<h1 class="post-article__title">{post.title}</h1>
+			</header>
+			{
+				post.imageUrl && (
+					<div class="post-article__media">
+						<OptimizedImage
+							src={post.imageUrl}
+							alt={post.imageAlt}
+							position={post.imagePosition}
+							sizes={sizes}
+							priority
+						/>
+					</div>
+				)
+			}
+			{body && <div class="post-article__body" set:html={body} />}
+			<footer class="post-article__footer">
+				<a class="post-article__back" href={settings.backHref}>
+					<img src={backIcon.src} width="8.14286" height="7.25" alt="" />
+					{settings.backLabel}
+				</a>
+				{
+					settings.showShare && (
+						<div class="post-article__share" role="group" aria-label="Share this article">
+							{share.map((item) => (
+								<a
+									class="post-article__share-button"
+									href={item.base}
+									data-share={item.base}
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label={item.label}
+								>
+									<img src={item.icon.src} width="16.5884" height="16" alt="" />
+								</a>
+							))}
+							<button
+								class="post-article__share-button"
+								type="button"
+								aria-label="Copy link"
+								data-copy-link
+							>
+								<img src={linkIcon.src} width="24.8826" height="24" alt="" />
+							</button>
+							<span class="post-article__copied" role="status" data-copy-status />
+						</div>
+					)
+				}
+			</footer>
+		</div>
+	</article>
+	<PageBuilder blocks={settings.blocks} />
+</Layout>
+
+<script>
+	const url = `${window.location.origin}${window.location.pathname}`;
+
+	document.querySelectorAll<HTMLAnchorElement>('[data-share]').forEach((link) => {
+		link.href = `${link.dataset.share}${encodeURIComponent(url)}`;
+	});
+
+	const copy = document.querySelector<HTMLButtonElement>('[data-copy-link]');
+	const status = document.querySelector<HTMLElement>('[data-copy-status]');
+	let timer: number | undefined;
+
+	copy?.addEventListener('click', async () => {
+		if (!status) return;
+		try {
+			await navigator.clipboard.writeText(url);
+			status.textContent = 'Link copied';
+		} catch {
+			status.textContent = 'Could not copy link';
+		}
+		window.clearTimeout(timer);
+		timer = window.setTimeout(() => (status.textContent = ''), 2000);
+	});
+</script>
