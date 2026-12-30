@@ -56,7 +56,8 @@ export const page = defineType({
             current === 'home' ||
             current === 'sanity-test' ||
             current === '404' ||
-            current === 'not-found'
+            current === 'not-found' ||
+            current === 'search'
           ) {
             return 'This slug is reserved'
           }

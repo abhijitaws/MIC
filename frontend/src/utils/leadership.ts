@@ -18,15 +18,26 @@ const LEADERS_QUERY = defineQuery(`
   }
 `)
 
+const leaderSeo = `
+  seo{
+    title,
+    description,
+    noIndex,
+    image{ alt, "url": asset->url }
+  }
+`
+
+const LEADERS_WITH_SEO_QUERY = defineQuery(`
+  *[_type in ["leader", "leadership"] && defined(slug.current)] | order(coalesce(order, 9999) asc, name asc) {
+    ${leadershipFields},
+    ${leaderSeo}
+  }
+`)
+
 const LEADER_QUERY = defineQuery(`
   *[_type in ["leader", "leadership"] && slug.current == $slug][0]{
     ${leadershipFields},
-    seo{
-      title,
-      description,
-      noIndex,
-      image{ alt, "url": asset->url }
-    }
+    ${leaderSeo}
   }
 `)
 
@@ -71,6 +82,14 @@ export async function getLeaders(): Promise<LeadershipPerson[]> {
 	return (leaders ?? []).flatMap((item) => {
 		const next = leaderFrom(item)
 		return next ? [next] : []
+	})
+}
+
+export async function getLeadersWithSeo(): Promise<{leader: LeadershipPerson; seo: PageSeo}[]> {
+	const leaders = (await sanityClient.fetch(LEADERS_WITH_SEO_QUERY)) as RawLeader[] | null
+	return (leaders ?? []).flatMap((item) => {
+		const leader = leaderFrom(item)
+		return leader ? [{leader, seo: seoFrom(item, `${leader.name} | MIC`)}] : []
 	})
 }
 

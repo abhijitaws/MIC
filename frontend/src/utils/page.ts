@@ -806,17 +806,19 @@ function sitePageFrom(page: RawPage): SitePage | null {
     slug === 'home' ||
     slug === 'sanity-test' ||
     slug === '404' ||
-    slug === 'not-found'
+    slug === 'not-found' ||
+    slug === 'search'
   ) {
     return null
   }
   return {title, slug, seo: seoFrom(page, `${title} | MIC`), blocks: blocksFrom(page.pageBuilder)}
 }
 
-export async function getHomePage(): Promise<{blocks: PageBlock[]; seo: PageSeo}> {
+export async function getHomePage(): Promise<{title: string; blocks: PageBlock[]; seo: PageSeo}> {
   const page = (await sanityClient.fetch(HOME_QUERY)) as RawPage | null
   const blocks = blocksFrom(page?.pageBuilder)
   return {
+    title: textValue(page?.title) || 'Home',
     seo: seoFrom(page, 'MIC'),
     blocks: blocks.length > 0 ? blocks : [{_key: 'hero', _type: 'hero', autoplaySeconds: 7, slides: fallbackSlides}],
   }
